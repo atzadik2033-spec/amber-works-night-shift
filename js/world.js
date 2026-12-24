@@ -1,4 +1,4 @@
-/* Graveshift: Facility 09 — procedural factory world, sector layouts and navigation. */
+/* Bloodshift: Facility 09 — procedural factory world, sector layouts and navigation. */
 (function (root) {
   'use strict';
 
@@ -9,7 +9,7 @@
   // Pool identifiers — order must match World.prototype._makePools.
   var BOX = 0, WALL = 1, FLOOR = 2, CEIL = 3, HAZARD = 4, DOOR = 5, LOCKER = 6,
       TERMINAL = 7, SIGN = 8, PIPE = 9, CRATE = 10, GRATE = 11, EXIT = 12,
-      FUR = 13, TEETH = 14, HAIR = 15, POOL_COUNT = 16;
+      FUR = 13, TEETH = 14, HAIR = 15, LOGO = 16, POOL_COUNT = 17;
 
   var LOOKS = [
     { fog: [0.070, 0.085, 0.105], density: 0.042, wall: [0.74, 0.80, 0.86], floor: [0.66, 0.70, 0.72], light: [0.72, 0.86, 1.00], accent: [1.00, 0.65, 0.20], ambient: 1.0 },
@@ -345,6 +345,57 @@
       c.strokeStyle = 'rgba(80,58,28,0.4)'; c.lineWidth = 1;
       for (var i = 0; i < 9; i++) { var x = r() * w, y = r() * h * 0.7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 16, y + 14 + r() * 28); c.stroke(); }
       speckle(c, w, h, 130, 0.16, r);
+    });
+
+    // The facility logo, painted on corridor walls: dead clock-gear at 02:13 beside the wordmark.
+    add('logo', 768, 256, function (c, w, h) {
+      var bg = c.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#1a2026'); bg.addColorStop(1, '#090c0f');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#ffb21c'; c.lineWidth = 5; c.strokeRect(5, 5, w - 10, h - 10);
+      c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 1; c.strokeRect(12, 12, w - 24, h - 24);
+      c.save(); c.translate(112, 124);
+      for (var t = 0; t < 12; t++) {
+        c.save(); c.rotate(t * Math.PI / 6);
+        c.fillStyle = '#4b545e'; c.strokeStyle = '#05070a'; c.lineWidth = 3;
+        c.beginPath(); if (c.roundRect) c.roundRect(-10, -98, 20, 28, 4); else c.rect(-10, -98, 20, 28); c.fill(); c.stroke();
+        c.restore();
+      }
+      c.beginPath(); c.arc(0, 0, 82, 0, 6.2832); c.fillStyle = '#3e4751'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#05070a'; c.stroke();
+      c.beginPath(); c.arc(0, 0, 69, 0, 6.2832); c.fillStyle = '#080b0e'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#9c1616'; c.stroke();
+      c.beginPath(); c.arc(0, 0, 59, 0, 6.2832); c.fillStyle = '#0e1318'; c.fill();
+      c.strokeStyle = '#d7ccb8'; c.lineWidth = 3; c.lineCap = 'round';
+      for (t = 0; t < 12; t++) { var a = t * Math.PI / 6; c.beginPath(); c.moveTo(Math.sin(a) * 55, -Math.cos(a) * 55); c.lineTo(Math.sin(a) * 46, -Math.cos(a) * 46); c.stroke(); }
+      function hand(angleDeg, len, width, color) {
+        c.save(); c.rotate(angleDeg * Math.PI / 180); c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(0, 8); c.lineTo(0, -len); c.stroke(); c.restore();
+      }
+      hand(78, 48, 5, '#f3ede1'); hand(66.5, 31, 8, '#ffb21c');
+      c.fillStyle = '#ffb21c'; c.beginPath(); c.arc(0, 0, 8, 0, 6.2832); c.fill();
+      c.fillStyle = '#1a0a04'; c.beginPath(); c.arc(0, 0, 3, 0, 6.2832); c.fill();
+      c.fillStyle = '#ffb21c'; c.font = 'bold 19px Impact, "Arial Black", sans-serif'; c.textAlign = 'center'; c.fillText('09', 0, 46);
+      c.fillStyle = '#b51717';
+      c.beginPath(); c.moveTo(-48, 68); c.bezierCurveTo(-42, 88, -40, 106, -46, 120); c.bezierCurveTo(-50, 130, -62, 127, -61, 116); c.bezierCurveTo(-59, 100, -52, 84, -48, 68); c.fill();
+      c.beginPath(); c.moveTo(4, 76); c.bezierCurveTo(7, 92, 10, 104, 5, 114); c.bezierCurveTo(2, 122, -8, 119, -8, 110); c.bezierCurveTo(-7, 98, 0, 88, 4, 76); c.fill();
+      c.beginPath(); c.moveTo(46, 72); c.bezierCurveTo(51, 86, 54, 98, 49, 108); c.bezierCurveTo(46, 115, 37, 112, 37, 104); c.bezierCurveTo(38, 92, 42, 84, 46, 72); c.fill();
+      c.beginPath(); c.arc(-47, 132, 5, 0, 6.2832); c.fill();
+      c.beginPath(); c.arc(4, 124, 4, 0, 6.2832); c.fill();
+      c.beginPath(); c.arc(48, 117, 3.5, 0, 6.2832); c.fill();
+      c.restore();
+      c.fillStyle = '#ffb21c'; c.fillRect(196, 32, 4, 192);
+      c.fillStyle = '#c41b1b'; c.fillRect(196, 112, 4, 96);
+      c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      c.font = '900 86px Impact, "Arial Black", "Helvetica Neue", sans-serif';
+      var bw = c.measureText('BLOOD').width, sw = c.measureText('SHIFT').width, sx = 214 + Math.max(0, (w - 228 - (bw + sw + 6)) / 2);
+      c.fillStyle = 'rgba(40,3,4,.9)'; c.fillText('BLOOD', sx + 4, 135); c.fillText('SHIFT', sx + bw + 10, 135);
+      c.fillStyle = '#f0e9dc'; c.fillText('BLOOD', sx, 130);
+      c.fillStyle = '#dd2a24'; c.fillText('SHIFT', sx + bw + 6, 130);
+      c.fillStyle = 'rgba(255,60,40,.55)'; c.fillRect(sx + bw + 16, 90, sw - 10, 4);
+      c.fillStyle = '#ffb21c'; c.font = '900 27px "Arial Black", Impact, sans-serif'; c.fillText('FACILITY 09', sx, 168);
+      c.fillStyle = 'rgba(230,220,205,.72)'; c.font = 'bold 13px "Courier New", monospace'; c.fillText('NOBODY CLOCKS OUT', sx, 190);
+      c.fillStyle = '#961314'; c.fillRect(sx + bw - 3, 132, 4, 22);
+      c.beginPath(); c.arc(sx + bw - 1, 160, 3, 0, 6.2832); c.fill();
+      speckle(c, w, h, 420, 0.22, r); stains(c, w, h, 8, r, '20,12,8', 0.26);
     });
 
     // One stencilled sector sign per zone, so every factory hall is named in-world.
@@ -725,7 +776,7 @@
     if (engine) engine.hairPool = HAIR;   // alpha-cut hair cards + strand sheen only on the monster's hair pool
     this.zone = -1; this.exitOpen = false; this.time = 0; this.mb = null;
     this.blocks = []; this.colliders = []; this.terminals = []; this.lockers = [];
-    this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.pickups = []; this.cells = []; this.xs = []; this.zs = [];
+    this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.pickups = []; this.cells = []; this.xs = []; this.zs = [];
     this.vents = []; this.holes = [];
     this.start = { x: 0, z: 3 }; this.exitX = -3.8; this.look = LOOKS[0];
   }
@@ -747,6 +798,7 @@
     put(CRATE, 'crate', 0, [1, 1, 1], 0);
     put(GRATE, 'grate', 1.4, [1, 1, 1], 0);
     put(EXIT, 'exit', 0, [1, 1, 1], 0.8);
+    put(LOGO, 'logo', 0, [1, 1, 1], 0.24);
     // Dynamic-only pools used by the monster; no static geometry is emitted into them.
     put(FUR, 'fur', 0, [1, 1, 1], 0);
     put(TEETH, 'teeth', 0, [1, 1, 1], 0);
@@ -812,6 +864,10 @@
     for (i = 0; i < this.signDefs.length; i++) {
       var s = this.signDefs[i];
       addBox(mb, SIGN, s.x, s.y == null ? 3.35 : s.y, s.z, s.sx, s.sy, s.sz, s.yaw || 0, 0);
+    }
+    for (i = 0; i < this.logoDefs.length; i++) {
+      var lg = this.logoDefs[i];
+      addBox(mb, LOGO, lg.x, lg.y, lg.z, lg.sx, lg.sy, lg.sz, lg.yaw || 0, 0);
     }
 
     // Ceiling conduit, pipes and cross-beams (pure decoration, above head height).
@@ -1073,12 +1129,12 @@
   World.prototype._wallEnds = function () {
     var out = [], i;
     for (i = 0; i < this.xs.length; i++) {
-      if (Math.abs(this.xs[i] - this.exitX) > 2.4) out.push({ x: this.xs[i], z: -HALF_Z, yaw: 0 });
-      out.push({ x: this.xs[i], z: HALF_Z, yaw: Math.PI });
+      if (Math.abs(this.xs[i] - this.exitX) > 2.4) out.push({ x: this.xs[i], z: -HALF_Z, yaw: 0, side: 0 });
+      out.push({ x: this.xs[i], z: HALF_Z, yaw: Math.PI, side: 1 });
     }
     for (i = 0; i < this.zs.length; i++) {
-      out.push({ x: -HALF_X, z: this.zs[i], yaw: Math.PI / 2 });
-      out.push({ x: HALF_X, z: this.zs[i], yaw: -Math.PI / 2 });
+      out.push({ x: -HALF_X, z: this.zs[i], yaw: Math.PI / 2, side: 2 });
+      out.push({ x: HALF_X, z: this.zs[i], yaw: -Math.PI / 2, side: 3 });
     }
     return out;
   };
@@ -1110,13 +1166,28 @@
   World.prototype._placeOpenings = function (rng) {
     var ends = shuffle(this._wallEnds(), rng), i, k, passes = [1.6, 1.3, 1.05, 0.85];
     this.vents = []; this.holes = [];
-    for (k = 0; k < passes.length && this.vents.length < 2; k++) {
-      for (i = 0; i < ends.length && this.vents.length < 2; i++) {
-        var e = ends[i]; if (e.taken) continue;
-        if (!this._openingClear(e, 1.45, passes[k])) continue;
-        this.vents.push({ x: e.x, z: e.z, yaw: e.yaw, w: 1.45, h: 1.45, d: 1.0, id: this.vents.length });
-        e.taken = true;
+    function pickVent(list) {
+      for (k = 0; k < passes.length; k++) {
+        for (i = 0; i < list.length; i++) {
+          var e = list[i]; if (e.taken) continue;
+          if (!this._openingClear(e, 1.45, passes[k])) continue;
+          e.taken = true;
+          return { x: e.x, z: e.z, yaw: e.yaw, side: e.side, w: 1.45, h: 1.45, d: 1.0, id: 0 };
+        }
       }
+      return null;
+    }
+    var v1 = pickVent.call(this, ends);
+    if (v1) { v1.id = 0; this.vents.push(v1); }
+    if (v1) {
+      var s0 = v1.side, opp = s0 ^ 1;
+      var ranked = ends.slice().sort(function (a, b) {
+        var ra = a.taken ? 9 : (a.side === opp ? 0 : a.side !== s0 ? 1 : 2);
+        var rb = b.taken ? 9 : (b.side === opp ? 0 : b.side !== s0 ? 1 : 2);
+        return ra - rb;
+      });
+      var v2 = pickVent.call(this, ranked);
+      if (v2) { v2.id = 1; this.vents.push(v2); }
     }
     for (k = 0; k < passes.length && this.holes.length < 2; k++) {
       for (i = 0; i < ends.length && this.holes.length < 2; i++) {
@@ -1151,7 +1222,7 @@
   World.prototype._placeAll = function (rng) {
     var self = this, i, s, o, k;
     var spots = shuffle(this._wallSpots(0.35), rng);
-    this.terminals = []; this.lockers = []; this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.pickups = []; this.cells = []; this.hang = null; this.vents = []; this.holes = [];
+    this.terminals = []; this.lockers = []; this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.pickups = []; this.cells = []; this.hang = null; this.vents = []; this.holes = [];
     this.breakers = []; this.haul = null;
     // Blocks are already solid while placing props, so the monster spawn can avoid them.
     this.colliders = this.blocks.map(function (b) { return { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, tag: 'block', h: WALL_H }; });
@@ -1323,8 +1394,23 @@
       if (ds < dS) { dS = ds; bestStart = i; }
       if (de < dE) { dE = de; bestExit = i; }
     }
-    if (bestStart >= 0) this.signDefs.push(signSpots[bestStart]);
-    if (bestExit >= 0 && bestExit !== bestStart) this.signDefs.push(signSpots[bestExit]);
+    var usedSign = {};
+    if (bestStart >= 0) { this.signDefs.push(signSpots[bestStart]); usedSign[bestStart] = true; }
+    if (bestExit >= 0 && bestExit !== bestStart) { this.signDefs.push(signSpots[bestExit]); usedSign[bestExit] = true; }
+
+    // Two more corridor-facing block faces carry the facility logo at eye-catching height.
+    var logoCands = [];
+    for (i = 0; i < signSpots.length; i++) {
+      if (usedSign[i]) continue;
+      s = signSpots[i];
+      if ((s.sz < 0.2 ? s.sx : s.sz) >= 2.3) logoCands.push(i);
+    }
+    shuffle(logoCands, rng);
+    for (i = 0; i < logoCands.length && this.logoDefs.length < 2; i++) {
+      s = signSpots[logoCands[i]];
+      var zface = s.sz < 0.2, lw = Math.min(2.55, zface ? s.sx : s.sz);
+      this.logoDefs.push({ x: s.x, y: 2.48, z: s.z, yaw: 0, sx: zface ? lw : 0.08, sy: lw / 3, sz: zface ? 0.08 : lw });
+    }
 
     // Monster spawn: a corridor point as far from the player as possible.
     var cands = [];
@@ -1600,11 +1686,34 @@
     return null;
   };
 
-  World.prototype.collides = function (x, z, r, doorOpen, lowPass) {
+  // Can a body of radius r at (x, z) fit inside one of the walk-through wall vents?
+  World.prototype._ventFit = function (x, z, r) {
+    var vs = this.vents || [];
+    for (var i = 0; i < vs.length; i++) {
+      var v = vs[i], sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), dx = x - v.x, dz = z - v.z;
+      var depth = -(dx * sy + dz * cy), lat = dx * cy - dz * sy;
+      if (depth >= -(0.52 + r) && depth <= v.d - r - 0.02 && Math.abs(lat) <= v.w / 2 - r - 0.02) return true;
+    }
+    return false;
+  };
+  // The wall vent the point (x, z) is standing in (with depth into the duct), or null.
+  World.prototype.ventDepth = function (x, z) {
+    var vs = this.vents || [];
+    for (var i = 0; i < vs.length; i++) {
+      var v = vs[i], sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), dx = x - v.x, dz = z - v.z;
+      var depth = -(dx * sy + dz * cy), lat = dx * cy - dz * sy;
+      if (depth > -0.08 && depth <= v.d + 0.08 && Math.abs(lat) <= v.w / 2) return { vent: v, depth: depth };
+    }
+    return null;
+  };
+
+  World.prototype.collides = function (x, z, r, doorOpen, lowPass, ventPass) {
     var pad = r + 0.02;
     // A crouched player (and nothing larger) may pass the wall face into a hiding recess.
     var inHole = !!(lowPass && r <= 0.36 && this.holes && this.holes.length && this._holeFit(x, z, r));
-    if (!inHole) {
+    // The player with empty hands (r <= 0.36) may walk into a vent duct and out the far side.
+    var inVent = !!(ventPass && r <= 0.36 && this.vents && this.vents.length && this._ventFit(x, z, r));
+    if (!inHole && !inVent) {
       if (x < -11.5 + pad || x > 11.5 - pad) return true;
       if (z > 8.5 - pad) return true;
       if (z < -8.5 + pad) {
@@ -1703,7 +1812,7 @@
 
   World.prototype.update = function (dt) { this.time += dt; };
 
-  World.POOL = { BOX: BOX, FUR: FUR, TEETH: TEETH, HAIR: HAIR };
+  World.POOL = { BOX: BOX, FUR: FUR, TEETH: TEETH, HAIR: HAIR, LOGO: LOGO, POOL_COUNT: POOL_COUNT };
   World.CELL_TINT = CELL_TINT; World.CELL_NAME = CELL_NAME;
   root.World = World;
   if (typeof module !== 'undefined' && module.exports) module.exports = World;
