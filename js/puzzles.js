@@ -1,4 +1,4 @@
-/* Graveshift: Facility 09 — 108 deterministic quick-fire security puzzles.
+/* Bloodshift: Facility 09 — 108 deterministic quick-fire security puzzles.
    Pure data + logic, shared by the browser UI and Node verification tests. */
 (function (root) {
   'use strict';
