@@ -1,4 +1,4 @@
-// Amber Works — the caught jumpscare.
+// Graveshift — the caught jumpscare.
 // The stalker lunges out of the dark, clamps its claws around the edges of your view,
 // unhinges its jaw over the screen, bites down, chews, and swallows you.
 // Everything is drawn procedurally on the #js-face canvas in a fixed 1024x576 space.
