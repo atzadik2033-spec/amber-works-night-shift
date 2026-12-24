@@ -1,4 +1,4 @@
-/* Amber Works: Night Shift — small dependency-free WebGL 1 renderer. */
+/* Graveshift: Facility 09 — small dependency-free WebGL 1 renderer. */
 (function (root) {
   'use strict';
 
