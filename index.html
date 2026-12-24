@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#070809">
+  <title>Amber Works: Night Shift</title>
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <canvas id="game" aria-label="First-person factory view"></canvas>
+
+  <div id="grade" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+  <div id="damage" aria-hidden="true"></div>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="hide-view" aria-hidden="true">
+    <div class="slat"></div><div class="slat"></div><div class="slat"></div>
+    <div class="slat"></div><div class="slat"></div><div class="slat"></div>
+    <span>HOLDING BREATH — [E] LEAVE LOCKER</span>
+  </div>
+
+  <div id="hud" class="hidden" aria-live="polite">
+    <div class="hud-top">
+      <div class="hud-location">
+        <span class="eyebrow">AMBER WORKS · NIGHT SHIFT</span>
+        <strong id="hud-sector">01 · Loading Bay</strong>
+        <span id="hud-objective">Reach the security terminal</span>
+      </div>
+      <div id="hud-next" aria-live="polite">
+        <span class="eyebrow">NEXT INTERLOCK</span>
+        <strong id="hud-next-name">—</strong>
+      </div>
+      <div class="hud-status">
+        <div class="hearts" id="hud-hearts" aria-label="Condition"></div>
+        <div class="hud-count"><span class="eyebrow">INTERLOCKS</span><strong id="hud-total">0 / 108</strong></div>
+      </div>
+    </div>
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="threat" aria-hidden="true"><i></i><span>IT SEES YOU</span><i></i></div>
+    <div class="hud-bottom">
+      <div id="prompt" class="hidden"><kbd>E</kbd><span id="prompt-text"></span></div>
+      <div id="subtitle"></div>
+      <div class="hud-bars">
+        <div class="bar-row"><span>BREATH</span><div class="bar"><i id="stamina-fill"></i></div></div>
+        <div class="bar-row"><span>TORCH</span><div class="bar"><i id="torch-fill"></i></div></div>
+        <div class="bar-row" id="crouch-row"><span>CROUCH</span><div class="bar"><i id="crouch-fill"></i></div></div>
+      </div>
+      <div id="tool-line"><span class="eyebrow">TOOLS</span><span id="tool-count">nothing carried — find something to throw</span><kbd>CLICK</kbd><span>grab · throw</span></div>
+    </div>
+    <div id="zone-progress"><span class="eyebrow">SECTOR GATE</span><div class="pips" id="zone-pips"></div></div>
+    <div id="hint-line"><kbd>WASD</kbd> move · <kbd>SHIFT</kbd> sprint · <kbd>C</kbd> crouch · <kbd>CLICK</kbd> grab / throw · <kbd>E</kbd> use · <kbd>F</kbd> torch · <kbd>ESC</kbd> pause</div>
+  </div>
+
+  <div id="location-toast" aria-live="polite"><span class="eyebrow"></span><strong></strong><small></small></div>
+
+  <section id="menu" class="screen">
+    <div class="menu-shade" aria-hidden="true"></div>
+    <div class="menu-inner">
+      <div class="menu-copy">
+        <span class="eyebrow amber">AMBER WORKS · FACILITY 09 · 02:13 AM</span>
+        <h1>NIGHT<span>SHIFT</span></h1>
+        <p class="tagline">The doors sealed behind you. Something is still on the floor.<br>Break <strong>108 security interlocks</strong> across nine sectors and get out.</p>
+        <div class="menu-actions" id="menu-main">
+          <button id="btn-continue" class="btn primary hidden">Continue Shift</button>
+          <button id="btn-new" class="btn primary">Clock In</button>
+          <button id="btn-how" class="btn ghost">How to Survive</button>
+        </div>
+        <div class="difficulty" id="difficulty" role="radiogroup" aria-label="Difficulty">
+          <button data-diff="intern" role="radio" aria-checked="false"><b>Intern</b><span>Tame stalker · 6 condition</span></button>
+          <button data-diff="story" role="radio" aria-checked="false"><b>Story</b><span>Slower stalkers · 4 condition</span></button>
+          <button data-diff="standard" role="radio" aria-checked="true" class="active"><b>Standard</b><span>The intended shift · 3 condition</span></button>
+          <button data-diff="hard" role="radio" aria-checked="false"><b>Hard</b><span>Sharper eyes · 2 condition</span></button>
+          <button data-diff="nightmare" role="radio" aria-checked="false"><b>Nightmare</b><span>Fast, relentless · 2 condition</span></button>
+          <button data-diff="extreme" role="radio" aria-checked="false"><b>Extreme</b><span>One mistake ends it · 1 condition</span></button>
+          <button data-diff="impossible" role="radio" aria-checked="false"><b>Impossible</b><span>No grace, no mercy · 1 condition</span></button>
+        </div>
+        <p class="fineprint">Best with headphones. Desktop keyboard + mouse. Autosaves after every solved interlock.</p>
+      </div>
+      <aside class="menu-card" id="menu-card">
+        <span class="eyebrow">EMPLOYEE NOTICE 09-13</span>
+        <h2>IF YOU HEAR THE BELLS,<br>DO NOT RUN TO THEM.</h2>
+        <p>Three mascots walk these halls after lockdown. They can hear you sprint. They can see your torch. They remember where you were.</p>
+        <ul>
+          <li><b>108</b> quick security puzzles · 12 per sector</li>
+          <li><b>9</b> factory sectors · one way out</li>
+          <li><b>3</b> stalkers · lockers to hide · torch to manage</li>
+          <li><b>~25–35 min</b> full shift · every puzzle under 10 seconds</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section id="how" class="screen modal-screen hidden" aria-label="How to survive">
+    <div class="panel how-panel">
+      <span class="eyebrow amber">SURVIVAL BRIEFING</span>
+      <h2>How to get out alive</h2>
+      <div class="how-grid">
+        <div><h3>Move</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move. Mouse to look. <kbd>Shift</kbd> to sprint, but sprinting is loud. <kbd>C</kbd> crouches: the stalkers cannot see or hear you, but you move slowly and cannot use terminals while crouched. A crouch lasts about 6 seconds — after you stand, the CROUCH bar must refill (about 4 seconds) before you can crouch again.</p></div>
+        <div><h3>Use</h3><p><kbd>E</kbd> to use the security terminal or climb into a locker. <kbd>F</kbd> toggles your torch. <kbd>Esc</kbd> pauses.</p></div>
+        <div><h3>Interlocks</h3><p>Each sector has 12 interlocks to bypass in order. Interlocks 03 and 11 are physical: pull all four wall breakers. Interlock 07 is physical too: grab the relay crate and shove it into the glowing floor socket. The moment you start one of these, an alarm pins your exact position to the stalker — keep moving while you pull or shove, because it is coming straight for you. Getting caught drops the crate and resets the alarm.</p></div>
+        <div><h3>Stalkers</h3><p>Every sector holds a different stalker, and they get worse the deeper you go. Break line of sight, sprint only to get away, and hide in lockers. They can hear a puzzle terminal wake up. While a terminal is open it cannot touch you — it closes in, stops just out of reach and waits, staring, for you to finish; the moment the panel closes it lunges, so have your sprint ready. After a gate opens, they <em>will</em> come.</p></div>
+        <div><h3>Vents &amp; wall holes</h3><p>Every sector has a pair of wall vents on corridor ends: stand at one and press <kbd>E</kbd> to squeeze through and drop out of the other (you cannot do it while hauling a power cell, and the grille clatters a little). There are also two wall holes framed in hazard stripes. Crouch with <kbd>C</kbd> and walk into one to hide: inside, the CROUCH meter freezes and you can stay crouched as long as you like, and the stalker cannot see or reach you. Crawl back out and the meter carries on draining from where it stopped. You cannot stand up inside a hole — back out first.</p></div>
+        <div><h3>Other workers</h3><p>You are not alone on the night shift. While you walk the plant you will hear screams from elsewhere in the building — someone being caught, cut short, and eaten. Listen, and learn what is waiting for you in the dark.</p></div>
+        <div><h3>Hanging walls</h3><p>One big concrete slab hangs on chains over a corridor in every sector — hazard-striped, with two amber lamps. With empty hands, put the crosshair on it and <b>click</b>: your hand punches it loose and it drops flat in about half a second, crushing the stalker if it is underneath. You get one try per attempt: once it has fallen it stays down, and if the stalker catches you it is back up.</p></div>
+        <div><h3>Tools</h3><p>Wrenches, bottles, bricks and bolts lie on the floor around each sector — they glint in the dark. Point at one and <b>click</b>: your steel arm shoots out along your view — as far as it needs to, even across the room — grabbing the first tool on its line, then snapping back to your side (you can carry three). Nothing on the line? The arm stretches until it hits a wall or the floor and closes on empty air. With a tool in your hand, <b>click</b> again to throw it where you are looking (put the crosshair squarely on another loose tool and click to stretch it into your hand instead — up to three). A direct hit puts the stalker down and dazed for a few seconds (longer on easier difficulties, shorter on harder ones): run while it is on its knees. A miss just drops the tool on the floor for you to stretch out and grab again. Loose power cells on the floor are grabbed the same way when your hands are empty.</p></div>
+        <div><h3>Torch</h3><p>Light keeps you safe in the dark, but makes you visible from further away. Switch it off and crouch low in a hiding spot when something is close.</p></div>
+        <div><h3>Condition</h3><p>You can survive a few hits depending on difficulty: Intern gives 6 hearts, Story 4, Standard 3, Hard and Nightmare 2, Extreme and Impossible 1. Harder shifts also sharpen the stalker's eyes, shorten its head start and make thrown tools stagger it for less time. A hit returns you to the sector entrance and the stalker loses your trail. Zero condition ends the shift.</p></div>
+      </div>
+      <button id="btn-how-close" class="btn primary">Understood</button>
+    </div>
+  </section>
+
+  <section id="puzzle" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pz-title">
+    <div class="puzzle-panel" id="puzzle-panel">
+      <header class="pz-head">
+        <div>
+          <span class="eyebrow amber" id="pz-kicker">SECURITY INTERLOCK</span>
+          <h2 id="pz-title">CUT THE POWER</h2>
+        </div>
+        <button id="pz-close" class="icon-btn" title="Step away (Esc)" aria-label="Close puzzle">×</button>
+      </header>
+      <div class="pz-meta">
+        <span id="pz-zone">SECTOR 01 · LOADING BAY</span>
+        <div class="pz-pips" id="pz-pips" aria-hidden="true"></div>
+        <span id="pz-count">LOCK 1 / 12</span>
+      </div>
+      <p id="pz-prompt">Complete the circuit.</p>
+      <div id="pz-stage" class="pz-stage"></div>
+      <div class="pz-foot">
+        <div id="pz-feedback" aria-live="polite"></div>
+        <div class="pz-actions">
+          <button id="pz-hint" class="btn tiny ghost">Hint</button>
+          <button id="pz-submit" class="btn tiny primary">Confirm</button>
+        </div>
+      </div>
+      <div id="pz-hint-text" class="pz-hint-text" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="pause" class="screen modal-screen hidden" aria-label="Paused">
+    <div class="panel pause-panel">
+      <span class="eyebrow amber">SHIFT SUSPENDED</span>
+      <h2>Paused</h2>
+      <div class="settings">
+        <label><span>Mouse sensitivity <output id="sens-out">1.0</output></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+        <label><span>Field of view <output id="fov-out">76</output></span><input id="set-fov" type="range" min="60" max="96" step="1" value="76"></label>
+        <label><span>Brightness / gamma <output id="gamma-out">1.0</output></span><input id="set-gamma" type="range" min="0.6" max="2.6" step="0.1" value="1"></label>
+        <label><span>Master volume <output id="vol-out">70</output></span><input id="set-vol" type="range" min="0" max="100" step="1" value="70"></label>
+        <label class="check"><input id="set-gore" type="checkbox"><span>Intense threat effects</span></label>
+        <label class="check"><input id="set-invert" type="checkbox"><span>Invert mouse Y</span></label>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn primary">Resume Shift</button>
+        <button id="btn-restart-sector" class="btn ghost">Restart Sector</button>
+        <button id="btn-quit" class="btn ghost danger">Quit to Menu</button>
+      </div>
+      <p class="fineprint">Progress saves automatically after every solved puzzle.</p>
+    </div>
+  </section>
+
+  <section id="caught" class="screen modal-screen hidden" aria-label="Caught">
+    <div class="panel caught-panel">
+      <span class="eyebrow red">SIGNAL LOST</span>
+      <h2 id="caught-title">THE SHIFT TOOK YOU.</h2>
+      <p id="caught-text">Your condition hit zero. The sector can be restarted from its first interlock.</p>
+      <div class="pause-actions">
+        <button id="btn-retry" class="btn primary">Restart Sector</button>
+        <button id="btn-caught-menu" class="btn ghost">Back to Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="win" class="screen modal-screen hidden" aria-label="Escaped">
+    <div class="panel win-panel">
+      <span class="eyebrow amber">06:04 AM · EXTERIOR</span>
+      <h2>YOU CLOCKED OUT ALIVE.</h2>
+      <p>All <strong id="win-total">108</strong> interlocks are dark. The Amber Works gates close behind you. Somewhere inside, a bell rings once and stops.</p>
+      <div class="win-stats" id="win-stats"></div>
+      <div class="pause-actions">
+        <button id="btn-again" class="btn primary">New Shift</button>
+        <button id="btn-win-menu" class="btn ghost">Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="click-to-play" class="hidden"><span>Click anywhere to capture the mouse</span></div>
+  <div id="rotate-warning">This shift needs a landscape screen, keyboard and mouse.</div>
+  <div id="jumpscare" class="hidden" aria-hidden="true"><canvas id="js-face" width="1024" height="576"></canvas></div>
+
+  <script src="js/puzzles.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/scare.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
