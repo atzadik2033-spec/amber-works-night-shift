@@ -4,7 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#070809">
-  <title>Amber Works: Night Shift</title>
+  <title>GRAVESHIFT: Facility 09</title>
+  <meta name="description" content="GRAVESHIFT: Facility 09 — a first-person night-shift horror game. The doors sealed at 02:13. The workers never left. Something is still dragging itself through the dark, and it already knows your name.">
+  <meta property="og:title" content="GRAVESHIFT: Facility 09">
+  <meta property="og:description" content="The doors sealed at 02:13. The workers never left. Something is still dragging itself through the dark, and it already knows your name.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://atzadik2033-spec.github.io/amber-works-night-shift/">
+  <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -24,7 +30,7 @@
   <div id="hud" class="hidden" aria-live="polite">
     <div class="hud-top">
       <div class="hud-location">
-        <span class="eyebrow">AMBER WORKS · NIGHT SHIFT</span>
+        <span class="eyebrow">GRAVESHIFT · FACILITY 09</span>
         <strong id="hud-sector">01 · Loading Bay</strong>
         <span id="hud-objective">Reach the security terminal</span>
       </div>
@@ -59,9 +65,9 @@
     <div class="menu-shade" aria-hidden="true"></div>
     <div class="menu-inner">
       <div class="menu-copy">
-        <span class="eyebrow amber">AMBER WORKS · FACILITY 09 · 02:13 AM</span>
-        <h1>NIGHT<span>SHIFT</span></h1>
-        <p class="tagline">The doors sealed behind you. Something is still on the floor.<br>Break <strong>108 security interlocks</strong> across nine sectors and get out.</p>
+        <span class="eyebrow amber">GRAVESHIFT · FACILITY 09 · 02:13 AM</span>
+        <h1>GRAVE<span data-text="SHIFT">SHIFT</span></h1>
+        <p class="tagline">The doors sealed at 02:13. The workers never left.<br>Something is still dragging itself through the dark — and it already knows your name. Break <strong>108 security interlocks</strong> across nine sectors and get out before it clocks you in for good.</p>
         <div class="menu-actions" id="menu-main">
           <button id="btn-continue" class="btn primary hidden">Continue Shift</button>
           <button id="btn-new" class="btn primary">Clock In</button>
@@ -81,7 +87,7 @@
       <aside class="menu-card" id="menu-card">
         <span class="eyebrow">EMPLOYEE NOTICE 09-13</span>
         <h2>IF YOU HEAR THE BELLS,<br>DO NOT RUN TO THEM.</h2>
-        <p>Three mascots walk these halls after lockdown. They can hear you sprint. They can see your torch. They remember where you were.</p>
+        <p>Three mascots walk these halls after lockdown. They can hear you sprint. They can see your torch. They remember where you were — and they are very patient.</p>
         <ul>
           <li><b>108</b> quick security puzzles · 12 per sector</li>
           <li><b>9</b> factory sectors · one way out</li>
@@ -176,7 +182,7 @@
     <div class="panel win-panel">
       <span class="eyebrow amber">06:04 AM · EXTERIOR</span>
       <h2>YOU CLOCKED OUT ALIVE.</h2>
-      <p>All <strong id="win-total">108</strong> interlocks are dark. The Amber Works gates close behind you. Somewhere inside, a bell rings once and stops.</p>
+      <p>All <strong id="win-total">108</strong> interlocks are dark. The Facility 09 gates slam shut behind you. Somewhere inside, a bell rings once and stops.</p>
       <div class="win-stats" id="win-stats"></div>
       <div class="pause-actions">
         <button id="btn-again" class="btn primary">New Shift</button>
