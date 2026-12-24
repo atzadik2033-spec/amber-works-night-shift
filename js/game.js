@@ -1,4 +1,4 @@
-/* Amber Works: Night Shift — game glue: controls, stalker AI, puzzle terminal UI, HUD, saves. */
+/* Graveshift: Facility 09 — game glue: controls, stalker AI, puzzle terminal UI, HUD, saves. */
 (function () {
   'use strict';
 
