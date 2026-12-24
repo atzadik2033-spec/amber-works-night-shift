@@ -7,13 +7,13 @@
   // mult = stalker speed, sight = sight-range factor, grace = seconds it cannot see at spawn,
   // recover = seconds it is blind after a hit, stun = stagger factor for a thrown tool.
   var DIFFS = {
-    intern:     { mult: 0.60, lives: 6, sight: 0.80, grace: 24, recover: 16, stun: 1.40, name: 'Intern' },
-    story:      { mult: 0.82, lives: 4, sight: 0.90, grace: 18, recover: 13, stun: 1.20, name: 'Story' },
-    standard:   { mult: 1.0,  lives: 3, sight: 1.0,  grace: 14, recover: 11, stun: 1.0,  name: 'Standard' },
-    hard:       { mult: 1.1,  lives: 2, sight: 1.1,  grace: 9,  recover: 8,  stun: 0.85, name: 'Hard' },
-    nightmare:  { mult: 1.2,  lives: 2, sight: 1.2,  grace: 7,  recover: 6,  stun: 0.75, name: 'Nightmare' },
-    extreme:    { mult: 1.35, lives: 1, sight: 1.35, grace: 4,  recover: 4,  stun: 0.60, name: 'Extreme' },
-    impossible: { mult: 1.55, lives: 1, sight: 1.5,  grace: 0,  recover: 3,  stun: 0.50, name: 'Impossible' }
+    intern:     { mult: 0.60, lives: 1, sight: 0.80, grace: 32, recover: 16, stun: 1.40, notice: 4.0, name: 'Intern' },
+    story:      { mult: 0.82, lives: 1, sight: 0.90, grace: 28, recover: 13, stun: 1.20, notice: 3.2, name: 'Story' },
+    standard:   { mult: 1.0,  lives: 1, sight: 1.0,  grace: 24, recover: 11, stun: 1.0,  notice: 2.2, name: 'Standard' },
+    hard:       { mult: 1.1,  lives: 1, sight: 1.1,  grace: 14, recover: 8,  stun: 0.85, notice: 1.2, name: 'Hard' },
+    nightmare:  { mult: 1.2,  lives: 1, sight: 1.2,  grace: 10, recover: 6,  stun: 0.75, notice: 0.75, name: 'Nightmare' },
+    extreme:    { mult: 1.35, lives: 1, sight: 1.35, grace: 6,  recover: 4,  stun: 0.60, notice: 0.35, name: 'Extreme' },
+    impossible: { mult: 1.55, lives: 1, sight: 1.5,  grace: 0,  recover: 3,  stun: 0.50, notice: 0, name: 'Impossible' }
   };
   var EYE = 1.62, EYE_CROUCH = 0.95, PLAYER_R = 0.34, WALK = 3.45, SPRINT = 5.85, CROUCH_SPEED = 1.75;
   var CROUCH_MAX = 6.0, CROUCH_RECOVER = 4.0;   // seconds you can stay crouched, then seconds to stand before you may crouch again
@@ -219,7 +219,7 @@
     G.ventT = 0; G.ambient.screamT = 4 + Math.random() * 6;
     spawnMonster();
     updateHUD();
-    toast(String(zone + 1).padStart(2, '0') + ' · ' + SECTORS[zone].name, SECTORS[zone].tag + ' · ' + G.mon.name.toUpperCase() + ' is loose');
+    toast(String(zone + 1).padStart(2, '0') + ' · ' + SECTORS[zone].name, SECTORS[zone].tag + ' · ' + G.mon.name.toUpperCase() + ' has not noticed you yet (' + Math.round(G.mon.calm) + 's quiet)');
   }
 
   function startGame(fromSave) {
@@ -228,8 +228,10 @@
     sound.setIntense(S.gore);
     var s = fromSave ? readSave() : null;
     if (s) {
-      G.seed = s.seed; G.zone = s.zone; G.done = s.done.slice(); G.lives = s.lives; G.maxLives = s.maxLives;
-      G.diffName = s.diff; G.time = s.time || 0; G.deaths = s.deaths || 0; G.hints = s.hints || 0; G.wrong = s.wrong || 0; G.solved = s.solved || 0;
+      G.seed = s.seed; G.zone = s.zone; G.done = s.done.slice();
+      G.diffName = s.diff; G.maxLives = DIFFS[s.diff].lives;
+      G.lives = Math.max(1, Math.min(G.maxLives, s.lives || 1));
+      G.time = s.time || 0; G.deaths = s.deaths || 0; G.hints = s.hints || 0; G.wrong = s.wrong || 0; G.solved = s.solved || 0;
     } else {
       G.seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
       G.done = []; for (var i = 0; i < TOTAL; i++) G.done.push(false);
@@ -527,8 +529,8 @@
     var sp = world.monsterSpawn || world.start;
     var look = MON_LOOKS[G.zone % MON_LOOKS.length];
     G.mon = {
-      x: sp.x, z: sp.z, yaw: Math.atan2(sp.x, sp.z), state: 'patrol', blind: G.D.grace, path: [], repath: 0, goalX: sp.x, goalZ: sp.z,
-      lookX: sp.x, lookZ: sp.z, lost: 0, scan: 0, searchN: 0, speed: 0, anim: 0, idle: 1.0, noiseT: 0, stun: 0,
+      x: sp.x, z: sp.z, yaw: Math.atan2(sp.x, sp.z), state: 'patrol', blind: G.D.grace, calm: G.D.grace, path: [], repath: 0, goalX: sp.x, goalZ: sp.z,
+      lookX: sp.x, lookZ: sp.z, lost: 0, scan: 0, searchN: 0, speed: 0, anim: 0, idle: 1.0, noiseT: 0, stun: 0, notice: 0, noticed: false, noticeAnnounced: false,
       visible: false, wasChase: false, look: look, name: look.name, scale: look.scale, saidWait: false, pzGrace: 0
     };
   }
@@ -538,7 +540,7 @@
     }
   }
   function alertNoise(x, z, r) {
-    var m = G.mon; if (!m || m.dead || m.state === 'chase' || m.blind > 0 || m.stun > 0) return;
+    var m = G.mon; if (!m || m.dead || m.state === 'chase' || m.blind > 0 || m.calm > 0 || m.stun > 0) return;
     var d = Math.hypot(m.x - x, m.z - z); if (d > r) return;
     if (m.state === 'patrol' || (m.state === 'investigate' && Math.hypot(m.goalX - x, m.goalZ - z) > 1.6)) {
       m.state = 'investigate'; m.scan = 0; m.lookX = x; m.lookZ = z; setGoal(m, x, z, true);
@@ -547,7 +549,7 @@
   // Multi-task alarm: the stalker instantly knows exactly where the player is and beelines there,
   // ignoring blindness, crouching and distance until the alarm stops.
   function stalkerKnows(x, z, announce) {
-    var m = G.mon; if (!m || m.dead || m.stun > 0) return;
+    var m = G.mon; if (!m || m.dead || m.stun > 0 || m.calm > 0) return;   // opening calm: nothing can wake it early
     if (m.state !== 'chase') { m.state = 'chase'; m.repath = 0; m.scan = 0; m.searchN = 0; m.saidWait = false; }
     m.blind = 0; m.lost = 0; m.lookX = x; m.lookZ = z;
     if (announce) {
@@ -595,6 +597,10 @@
     var vis = monsterVision(), dist = vis.dist;
     m.visible = vis.vis;
     m.repath -= dt; m.noiseT -= dt; m.anim += dt; if (m.blind > 0) m.blind -= dt;
+    if (m.calm > 0) {
+      m.calm = Math.max(0, m.calm - dt);
+      if (m.calm === 0) say('The opening calm is over — it is looking for you now.', 2800);
+    }
 
     // Stunned by a thrown tool: frozen, blind and deaf until it shakes it off.
     if (m.stun > 0) {
@@ -649,15 +655,30 @@
       }
     }
 
-    // Sight → chase; losing sight → search.
+    // Sight → hesitate (easier shifts) → chase; losing sight → search.
     if (vis.vis) {
       if (m.state !== 'chase') {
-        sound.alarm(); sound.sting(); say('IT SEES YOU — break line of sight!', 2400); hitFlash();
+        if (!m.noticed) {
+          m.noticed = true; m.notice = G.D.notice || 0; m.noticeAnnounced = false;
+          if (m.notice > 0) { sound.alarm(); hitFlash(); say('It has noticed you — it is hesitating. Move before it commits!', 2200); }
+        }
+        if (m.notice > 0) {
+          m.notice = Math.max(0, m.notice - dt);
+          if (m.notice > 0) {
+            m.state = 'patrol'; m.path = []; m.speed = 0; m.repath = 0; m.scan = 0; m.lookX = p.x; m.lookZ = p.z;
+            m.yaw = approachAngle(m.yaw, Math.atan2(p.x - m.x, p.z - m.z), 3 * dt);
+            return;
+          }
+        }
+        if (!m.noticeAnnounced) { sound.alarm(); sound.sting(); say('IT SEES YOU — break line of sight!', 2400); hitFlash(); m.noticeAnnounced = true; }
       }
       m.state = 'chase'; m.lost = 0; m.lookX = p.x; m.lookZ = p.z;
-    } else if (m.state === 'chase') {
-      m.lost += dt * (G.hide.on ? 2.2 : 1);
-      if (m.lost > 2.2) { m.state = 'search'; m.searchN = 0; m.scan = 0; m.path = []; }
+    } else {
+      m.noticed = false; m.notice = 0; m.noticeAnnounced = false;
+      if (m.state === 'chase') {
+        m.lost += dt * (G.hide.on ? 2.2 : 1);
+        if (m.lost > 2.2) { m.state = 'search'; m.searchN = 0; m.scan = 0; m.path = []; }
+      }
     }
 
     var arrived = m.path.length === 0;
@@ -703,7 +724,7 @@
 
     // Contact. It can only touch you while you are free to run — never with a terminal open,
     // and not during the beat it takes to rear up after a puzzle closes.
-    if (G.state === 'playing' && !G.hide.on && !inWallHole() && p.grace <= 0 && m.pzGrace <= 0) {
+    if (G.state === 'playing' && !G.hide.on && !inWallHole() && p.grace <= 0 && m.pzGrace <= 0 && m.calm <= 0) {
       var cd = Math.hypot(m.x - p.x, m.z - p.z);
       if (cd < 0.92) hitPlayer();
     }
@@ -827,7 +848,7 @@
     p.grace = 2.4; p.stamina = 100; p.crouch = false; p.crouchMeter = 100; p.cramped = false;
     resetHang();   // the hanging wall is back up: getting caught costs you the attempt
     var sp = world.monsterSpawn, m = G.mon;
-    m.x = sp.x; m.z = sp.z; m.state = 'patrol'; m.path = []; m.lost = 0; m.visible = false; m.idle = 1.3; m.scan = 0; m.blind = G.D.recover; m.stun = 0; m.pzGrace = 0; m.saidWait = false;
+    m.x = sp.x; m.z = sp.z; m.state = 'patrol'; m.path = []; m.lost = 0; m.visible = false; m.idle = 1.3; m.scan = 0; m.blind = G.D.recover; m.calm = 0; m.stun = 0; m.pzGrace = 0; m.saidWait = false; m.notice = 0; m.noticed = false; m.noticeAnnounced = false;
     updateLockOverlay();
   }
 
@@ -1227,7 +1248,10 @@
       if (d < 1.65 && d < bestD) { bestD = d; best = { kind: 'haul' }; }
     }
     G.interact = best;
-    if (best) {
+    if (!p.carried.length && !G.carryCell && hangAim()) {
+      els.promptText.textContent = 'Hanging wall — CLICK to punch it loose (one try)';
+      els.prompt.classList.remove('hidden'); els.crosshair.classList.add('active');
+    } else if (best) {
       var nextT = nextTermInZone(G.zone);
       var nextP = nextT ? PZ.generate(G.seed, nextT.index) : null;
       var txt;
@@ -1246,9 +1270,6 @@
       else if (best.kind === 'hauldrag') txt = 'Release the relay crate — the alarm keeps screaming';
       else txt = 'Cradle is wired for the ' + cellName(best.need) + ' — wrong cell';
       els.promptText.textContent = txt;
-      els.prompt.classList.remove('hidden'); els.crosshair.classList.add('active');
-    } else if (!p.carried.length && !G.carryCell && hangAim()) {
-      els.promptText.textContent = 'Hanging wall — CLICK to punch it loose (one try)';
       els.prompt.classList.remove('hidden'); els.crosshair.classList.add('active');
     } else if (world.inHole && world.inHole(p.x, p.z)) {
       els.promptText.textContent = 'Hiding spot — stay crouched as long as you like; crawl out to leave';
@@ -1277,7 +1298,7 @@
     if (G.ventT > 0) return;
     if (G.carryCell) { sound.error(); say('The vent is too tight to squeeze through while hauling the ' + cellName(G.carryCell.kind) + '.', 2400); return; }
     if (world.inHole && world.inHole(p.x, p.z)) { sound.error(); say('Back out of the hiding hole first.', 1800); return; }
-    for (i = 0; i < w.vents.length; i++) if (w.vents[i] !== v) { other = w.vents[i]; break; }
+    for (i = 0; i < w.vents.length; i++) if (w.vents[i] !== v && (w.vents[i].pair === v.id || w.vents[i].pair === v)) { other = w.vents[i]; break; }
     if (!other) return;
     var fx = Math.sin(other.yaw), fz = Math.cos(other.yaw), offs = [0.95, 1.1, 0.8, 1.25], sx = other.x + fx * 0.8, sz = other.z + fz * 0.8;
     for (i = 0; i < offs.length; i++) {
