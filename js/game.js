@@ -1,4 +1,4 @@
-/* Graveshift: Facility 09 — game glue: controls, stalker AI, puzzle terminal UI, HUD, saves. */
+/* Bloodshift: Facility 09 — game glue: controls, stalker AI, puzzle terminal UI, HUD, saves. */
 (function () {
   'use strict';
 
@@ -904,12 +904,18 @@
     p.vx += (tx - p.vx) * acc; p.vz += (tz - p.vz) * acc;
 
     var mx = p.vx * dt, mz = p.vz * dt, steps = Math.max(1, Math.ceil(Math.max(Math.abs(mx), Math.abs(mz)) / 0.18));
+    var canVent = !G.carryCell && !(G.haul && G.haul.attached && !G.haul.seated);
     var px0 = p.x, pz0 = p.z;
     for (var s = 0; s < steps; s++) {
       var nx = p.x + mx / steps;
-      if (!world.collides(nx, p.z, PLAYER_R, world.exitOpen, p.crouch)) p.x = nx; else p.vx = 0;
+      if (!world.collides(nx, p.z, PLAYER_R, world.exitOpen, p.crouch, canVent)) p.x = nx; else p.vx = 0;
       var nz = p.z + mz / steps;
-      if (!world.collides(p.x, nz, PLAYER_R, world.exitOpen, p.crouch)) p.z = nz; else p.vz = 0;
+      if (!world.collides(p.x, nz, PLAYER_R, world.exitOpen, p.crouch, canVent)) p.z = nz; else p.vz = 0;
+    }
+    // Walking deep into a wall vent carries you through the duct to the linked vent's far side.
+    if (canVent && world.ventDepth) {
+      var vd = world.ventDepth(p.x, p.z);
+      if (vd && vd.depth >= 0.42) useVent(vd.vent, true);
     }
     // Hauled relay crate: it moves with every step you take, as long as its wider body stays clear.
     if (G.haul && G.haul.attached && !G.haul.seated && (p.x !== px0 || p.z !== pz0)) dragHaul(p.x - px0, p.z - pz0);
@@ -1232,7 +1238,7 @@
         else txt = (p.crouch ? 'Stand up (C) to bypass interlock ' : 'Bypass interlock ') + String(best.term.lock).padStart(2, '0') + ' — ' + PZ.generate(G.seed, best.term.index).title;
       }
       else if (best.kind === 'locker') txt = 'Hide in locker';
-      else if (best.kind === 'vent') txt = G.carryCell ? 'Vent — too tight to squeeze through with the ' + cellName(G.carryCell.kind) : 'Crawl through the vent — comes out in the far duct';
+      else if (best.kind === 'vent') txt = G.carryCell ? 'Vent — too tight to squeeze through with the ' + cellName(G.carryCell.kind) : (G.haul && G.haul.attached && !G.haul.seated) ? 'Vent — too tight to squeeze through while dragging the relay crate' : 'Walk into the vent to crawl through — comes out in the far duct';
       else if (best.kind === 'cell') txt = 'Pick up the ' + cellName(best.cell.kind) + ' — haul it to its wall cradle';
       else if (best.kind === 'dock') txt = 'Slot the ' + cellName(best.cell.kind) + ' into its cradle';
       else if (best.kind === 'breaker') txt = 'Pull the breaker (' + pulledCount() + '/' + world.breakers.length + ') — the alarm will bring it straight to you';
@@ -1264,8 +1270,9 @@
     }
     return best;
   }
-  // Squeeze through a wall vent and drop out of the linked vent across the sector.
-  function useVent(v) {
+  // Squeeze through a wall vent and come out of the linked vent across the sector.
+  // `walked` is true when the player simply walked into the duct (E still works as a shortcut).
+  function useVent(v, walked) {
     var p = G.player, w = world, other = null, i;
     if (G.ventT > 0) return;
     if (G.carryCell) { sound.error(); say('The vent is too tight to squeeze through while hauling the ' + cellName(G.carryCell.kind) + '.', 2400); return; }
@@ -1280,7 +1287,7 @@
     p.x = sx; p.z = sz; p.yaw = other.yaw; p.pitch = 0; p.vx = 0; p.vz = 0; p.bob = 0;
     G.ventT = 0.6;
     sound.door(); sound.clank(0, 0.16); flash();
-    say('You squeeze through the duct and drop out of the far vent.', 2600);
+    say(walked ? 'You crawl through the duct and come out of the far vent.' : 'You squeeze through the duct and drop out of the far vent.', 2600);
     alertNoise(other.x, other.z, 5.5);   // the clatter of the grille carries a little
     updateInteract();
   }
