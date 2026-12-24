@@ -1,4 +1,4 @@
-/* Amber Works: Night Shift — procedural Web Audio (no asset files). */
+/* Graveshift: Facility 09 — procedural Web Audio (no asset files). */
 (function (root) {
   'use strict';
 
