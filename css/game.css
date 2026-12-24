@@ -98,16 +98,18 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border: 1px soli
 .screen { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 28px; background: #050607; }
 #menu { justify-content: flex-start; padding: 0; background: radial-gradient(ellipse at 30% 45%, #1b1d18 0%, #090b0b 45%, #040505 100%); overflow: hidden; }
 #menu::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 78px, rgba(0,0,0,.32) 78px 80px), linear-gradient(180deg, transparent 40%, rgba(0,0,0,.7)); }
-#menu::after { content: "GRAVESHIFT"; position: absolute; right: -2vw; bottom: -5vw; font: 900 19vw/1 var(--display); letter-spacing: -.03em; color: rgba(255,64,52,.05); white-space: nowrap; transform: rotate(-4deg); }
+#menu::after { content: "BLOODSHIFT"; position: absolute; right: -2vw; bottom: -5vw; font: 900 19vw/1 var(--display); letter-spacing: -.03em; color: rgba(255,32,24,.06); white-space: nowrap; transform: rotate(-4deg); }
 .menu-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(4,5,6,.96) 0%, rgba(4,5,6,.78) 46%, rgba(4,5,6,.25) 100%); }
 .menu-inner { position: relative; z-index: 1; width: min(1180px, 100%); margin: 0 auto; padding: 48px 54px; display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(290px, .82fr); gap: 64px; align-items: center; }
-.menu-copy h1 { position: relative; width: fit-content; margin: 16px 0 22px; font: 900 clamp(74px, 11vw, 148px)/.78 var(--display); letter-spacing: -.055em; color: #f4eee4; text-transform: uppercase; transform: skewX(-2.5deg); text-shadow: 0 1px 0 rgba(255,255,255,.65), 0 5px 0 #260604, 0 12px 30px rgba(0,0,0,.95), 0 0 52px rgba(255,64,52,.25); }
-.menu-copy h1::before { content: ""; position: absolute; left: -14px; top: 7%; width: 5px; height: 84%; background: linear-gradient(180deg, var(--amber-hot), var(--red) 45%, rgba(255,64,52,0)); box-shadow: 0 0 18px rgba(255,64,52,.65); transform: skewX(2.5deg); }
-.menu-copy h1 span { position: relative; display: block; width: fit-content; margin-left: .4em; color: var(--amber); text-shadow: .035em .025em 0 #6d0b08, -.018em -.018em 0 rgba(255,230,176,.45), 0 0 40px rgba(255,72,26,.5); animation: titleFlicker 6.5s infinite; }
-.menu-copy h1 span::after { content: attr(data-text); position: absolute; left: 0; top: 0; color: var(--red); opacity: .55; transform: translate(.045em, -.02em); clip-path: inset(0 0 54% 0); mix-blend-mode: screen; animation: titleGlitch 4.8s steps(1) infinite; pointer-events: none; }
-@keyframes titleFlicker { 0%, 7%, 10%, 13%, 61%, 64%, 100% { opacity: 1; filter: brightness(1); } 8%, 12%, 62% { opacity: .7; filter: brightness(.78); } 9%, 63% { opacity: .95; filter: brightness(1.18); } }
-@keyframes titleGlitch { 0%, 88%, 100% { transform: translate(.045em, -.02em); clip-path: inset(0 0 54% 0); } 89% { transform: translate(-.06em, .015em); clip-path: inset(18% 0 42% 0); } 90% { transform: translate(.08em, -.01em); clip-path: inset(46% 0 12% 0); } 91% { transform: translate(-.03em, .02em); clip-path: inset(70% 0 4% 0); } 92% { transform: translate(.045em, -.02em); clip-path: inset(0 0 54% 0); } }
-@media (prefers-reduced-motion: reduce) { .menu-copy h1 span, .menu-copy h1 span::after { animation: none; } }
+.menu-copy h1.game-title { width: min(680px, 100%); margin: 14px 0 18px; padding: 0; line-height: 0; transform: skewX(-1.5deg); }
+.game-logo { display: block; width: 100%; height: auto; user-select: none; animation: logoFlicker 7.5s infinite; }
+@keyframes logoFlicker {
+  0%, 7%, 11%, 14%, 58%, 62%, 100% { opacity: 1; filter: drop-shadow(0 14px 24px rgba(0,0,0,.95)) drop-shadow(0 0 26px rgba(255,40,28,.22)); }
+  8%, 13% { opacity: .74; filter: drop-shadow(0 14px 24px rgba(0,0,0,.95)) drop-shadow(0 0 12px rgba(255,40,28,.12)); }
+  9%, 12% { opacity: .96; filter: drop-shadow(0 14px 24px rgba(0,0,0,.95)) drop-shadow(0 0 42px rgba(255,64,40,.4)); }
+  59%, 61% { opacity: 1; filter: drop-shadow(0 14px 24px rgba(0,0,0,.95)) drop-shadow(0 0 38px rgba(255,60,30,.36)); }
+}
+@media (prefers-reduced-motion: reduce) { .game-logo { animation: none; filter: drop-shadow(0 14px 24px rgba(0,0,0,.95)); } }
 .tagline { max-width: 590px; margin: 0 0 28px; color: #c9c2b5; font-size: 13px; line-height: 1.7; }
 .tagline strong { color: #fff; }
 .menu-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
@@ -271,7 +273,7 @@ input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; 
 @media (max-width: 860px) {
   .menu-inner { grid-template-columns: 1fr; gap: 28px; padding: 30px 24px; align-content: center; }
   .menu-card { display: none; }
-  .menu-copy h1 { font-size: clamp(64px, 18vw, 112px); }
+  .menu-copy h1.game-title { width: min(640px, 100%); }
   .hud-location strong { font-size: 16px; }
   #hud-next { padding: 5px 10px 6px; max-width: 38vw; }
   #hud-next strong { font-size: 12px; }
@@ -279,7 +281,7 @@ input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; 
   .hud-bars { width: 120px; }
 }
 @media (max-height: 700px) {
-  .menu-copy h1 { font-size: clamp(58px, 10vw, 100px); }
+  .menu-copy h1.game-title { width: min(540px, 100%); margin: 8px 0 12px; }
   .tagline { margin-bottom: 18px; }
   .puzzle-panel { padding: 16px 18px 12px; }
   .pz-stage { min-height: 140px; padding: 10px; }
