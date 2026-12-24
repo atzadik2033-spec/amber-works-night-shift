@@ -9,7 +9,7 @@
   // Pool identifiers — order must match World.prototype._makePools.
   var BOX = 0, WALL = 1, FLOOR = 2, CEIL = 3, HAZARD = 4, DOOR = 5, LOCKER = 6,
       TERMINAL = 7, SIGN = 8, PIPE = 9, CRATE = 10, GRATE = 11, EXIT = 12,
-      FUR = 13, TEETH = 14, HAIR = 15, LOGO = 16, POOL_COUNT = 17;
+      FUR = 13, TEETH = 14, HAIR = 15, LOGO = 16, BLOOD = 17, RUPTURE = 18, POOL_COUNT = 19;
 
   var LOOKS = [
     { fog: [0.070, 0.085, 0.105], density: 0.042, wall: [0.74, 0.80, 0.86], floor: [0.66, 0.70, 0.72], light: [0.72, 0.86, 1.00], accent: [1.00, 0.65, 0.20], ambient: 1.0 },
@@ -95,7 +95,7 @@
       ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx0 + Math.cos(sa) * sl, sy0 + Math.sin(sa) * sl); ctx.stroke();
     }
   }
-  var GRIME_CLEAN = { exit: 1, terminal: 1, fur: 1, hair: 1, teeth: 1 };
+  var GRIME_CLEAN = { exit: 1, terminal: 1, fur: 1, hair: 1, teeth: 1, blood: 1, rupture: 1 };
 
   // Build the complete texture atlas of procedural canvases.
   function drawTextures(engine) {
@@ -396,6 +396,79 @@
       c.fillStyle = '#961314'; c.fillRect(sx + bw - 3, 132, 4, 22);
       c.beginPath(); c.arc(sx + bw - 1, 160, 3, 0, 6.2832); c.fill();
       speckle(c, w, h, 420, 0.22, r); stains(c, w, h, 8, r, '20,12,8', 0.26);
+    });
+
+    // Blood on the walls: a transparent splatter card with a central smear, a dragging handprint
+    // and long drips running down the wall. Rendered alpha-cut (see Engine.decalPool).
+    add('blood', 512, 512, function (c, w, h) {
+      function blob(x, y, rx, ry, rot, col) {
+        c.save(); c.translate(x, y); c.rotate(rot || 0); c.fillStyle = col;
+        c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 6.2832); c.fill(); c.restore();
+      }
+      // broad smeared impact, dark at the edges and wetter/brighter in the middle
+      blob(265, 170, 115, 62, -0.18, 'rgba(58,3,5,0.94)');
+      blob(250, 158, 88, 44, -0.12, 'rgba(104,6,8,0.96)');
+      blob(288, 186, 56, 30, 0.2, 'rgba(142,10,11,0.92)');
+      for (var i = 0; i < 58; i++) {
+        var a = r() * 6.2832, rr = Math.pow(r(), 0.65) * 190, x = 260 + Math.cos(a) * rr, y = 172 + Math.sin(a) * rr * 0.58;
+        blob(x, y, 4 + r() * 19, 3 + r() * 11, r() * 3.14, r() < 0.35 ? 'rgba(150,12,12,0.94)' : 'rgba(78,4,6,0.95)');
+      }
+      // flecks flung further out
+      for (i = 0; i < 46; i++) {
+        var fa = r() * 6.2832, fr = 170 + r() * 75;
+        blob(260 + Math.cos(fa) * fr, 168 + Math.sin(fa) * fr * 0.62, 1.5 + r() * 5.5, 1.5 + r() * 4.5, r() * 3.14, 'rgba(112,7,9,0.93)');
+      }
+      // long running drips with pooled beads at the tips
+      for (i = 0; i < 22; i++) {
+        var dx = 142 + r() * 236, dy = 150 + r() * 118, dl = 100 + r() * 235, dw = 3 + r() * 11;
+        var gd = c.createLinearGradient(0, dy, 0, dy + dl);
+        gd.addColorStop(0, 'rgba(118,8,10,0.95)'); gd.addColorStop(0.55, 'rgba(92,5,7,0.93)'); gd.addColorStop(1, 'rgba(66,3,5,0.9)');
+        c.fillStyle = gd; c.beginPath();
+        c.moveTo(dx - dw * 0.55, dy); c.quadraticCurveTo(dx - dw * 0.32, dy + dl * 0.55, dx - dw * 0.28, dy + dl);
+        c.quadraticCurveTo(dx, dy + dl + dw * 1.25, dx + dw * 0.28, dy + dl);
+        c.quadraticCurveTo(dx + dw * 0.32, dy + dl * 0.55, dx + dw * 0.55, dy); c.closePath(); c.fill();
+        blob(dx, dy + dl + dw * 0.55, dw * 0.6, dw * 0.82, 0, 'rgba(104,6,8,0.96)');
+      }
+      // a splayed, dragged handprint below the smear
+      c.save(); c.translate(128, 392); c.rotate(-0.24);
+      blob(0, 2, 23, 27, 0, 'rgba(104,6,8,0.9)');
+      var fingers = [[-22, -19, -0.34], [-10, -31, -0.12], [3, -34, 0.04], [16, -30, 0.2], [27, -17, 0.42]];
+      for (i = 0; i < fingers.length; i++) blob(fingers[i][0], fingers[i][1], 6.5, 18, fingers[i][2], 'rgba(116,8,10,0.9)');
+      for (i = 0; i < 5; i++) blob(-15 + i * 8, 24 + r() * 8, 3 + r() * 2, 22 + r() * 24, -0.08, 'rgba(94,5,7,0.88)');
+      c.restore();
+      // a second, fainter claw-drag lower right
+      c.save(); c.translate(386, 356); c.rotate(0.34);
+      for (i = 0; i < 4; i++) blob(-18 + i * 11, 6 + i * 3, 4.2, 42 - i * 5, 0, 'rgba(98,7,9,0.82)');
+      c.restore();
+    });
+
+    // Unreachable high wall ruptures: a torn, jagged cavity with black depth and dried dark-red rims.
+    add('rupture', 256, 256, function (c, w, h) {
+      function jag(radius, jitter, seed) {
+        var pts = [], n = 15, k;
+        for (k = 0; k < n; k++) {
+          var a = k / n * 6.2832, rr = radius + Math.sin(k * 2.7 + seed) * jitter + (r() - 0.5) * jitter * 0.8;
+          pts.push([128 + Math.cos(a) * rr * 1.16, 128 + Math.sin(a) * rr * 0.86]);
+        }
+        c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        for (k = 1; k < n; k++) c.lineTo(pts[k][0], pts[k][1]);
+        c.closePath();
+      }
+      jag(109, 14, 1.3); c.fillStyle = 'rgba(52,29,21,0.98)'; c.fill(); c.lineWidth = 7; c.strokeStyle = 'rgba(93,13,14,0.95)'; c.stroke();
+      jag(91, 13, 2.7); c.fillStyle = '#110708'; c.fill(); c.lineWidth = 4; c.strokeStyle = 'rgba(78,6,8,0.96)'; c.stroke();
+      jag(74, 15, 4.1); c.fillStyle = '#020203'; c.fill();
+      // torn metal shards curling into the hole
+      for (var k = 0; k < 9; k++) {
+        var a = r() * 6.2832, x = 128 + Math.cos(a) * 82, y = 128 + Math.sin(a) * 65, s = 9 + r() * 13;
+        c.save(); c.translate(x, y); c.rotate(a + 1.57); c.fillStyle = r() < 0.5 ? 'rgba(76,68,62,0.96)' : 'rgba(42,36,32,0.96)';
+        c.beginPath(); c.moveTo(-s, 0); c.lineTo(0, -s * 0.7); c.lineTo(s, 0); c.lineTo(0, s * 0.45); c.closePath(); c.fill(); c.restore();
+      }
+      // wet dark streaks weeping from the lip
+      for (var d = 0; d < 5; d++) {
+        var sx = 96 + r() * 66, sy = 198 + r() * 12, sw = 3 + r() * 5;
+        c.fillStyle = 'rgba(88,6,8,0.95)'; c.fillRect(sx, sy, sw, 16 + r() * 22);
+        c.beginPath(); c.arc(sx + sw / 2, sy + 16 + r() * 20, sw * 0.65, 0, 6.2832); c.fill();
+      }
     });
 
     // One stencilled sector sign per zone, so every factory hall is named in-world.
@@ -773,10 +846,14 @@
 
   function World(engine) {
     this.engine = engine; this.tex = drawTextures(engine);
-    if (engine) engine.hairPool = HAIR;   // alpha-cut hair cards + strand sheen only on the monster's hair pool
+    if (engine) {
+      engine.hairPool = HAIR;   // alpha-cut hair cards + strand sheen only on the monster's hair pool
+      engine.cutPools = engine.cutPools || {};
+      engine.cutPools[BLOOD] = 1; engine.cutPools[RUPTURE] = 1;
+    }
     this.zone = -1; this.exitOpen = false; this.time = 0; this.mb = null;
     this.blocks = []; this.colliders = []; this.terminals = []; this.lockers = [];
-    this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.pickups = []; this.cells = []; this.xs = []; this.zs = [];
+    this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.bloodDefs = []; this.highHoles = []; this.pickups = []; this.cells = []; this.xs = []; this.zs = [];
     this.vents = []; this.holes = [];
     this.start = { x: 0, z: 3 }; this.exitX = -3.8; this.look = LOOKS[0];
   }
@@ -799,6 +876,8 @@
     put(GRATE, 'grate', 1.4, [1, 1, 1], 0);
     put(EXIT, 'exit', 0, [1, 1, 1], 0.8);
     put(LOGO, 'logo', 0, [1, 1, 1], 0.24);
+    put(BLOOD, 'blood', 0, [1, 1, 1], 0.04);
+    put(RUPTURE, 'rupture', 0, [1, 1, 1], 0);
     // Dynamic-only pools used by the monster; no static geometry is emitted into them.
     put(FUR, 'fur', 0, [1, 1, 1], 0);
     put(TEETH, 'teeth', 0, [1, 1, 1], 0);
@@ -868,6 +947,14 @@
     for (i = 0; i < this.logoDefs.length; i++) {
       var lg = this.logoDefs[i];
       addBox(mb, LOGO, lg.x, lg.y, lg.z, lg.sx, lg.sy, lg.sz, lg.yaw || 0, 0);
+    }
+    for (i = 0; i < this.bloodDefs.length; i++) {
+      var bl = this.bloodDefs[i];
+      addBox(mb, BLOOD, bl.x, bl.y, bl.z, bl.sx, bl.sy, 0.025, bl.yaw || 0, 0);
+    }
+    for (i = 0; i < this.highHoles.length; i++) {
+      var hh = this.highHoles[i];
+      addBox(mb, RUPTURE, hh.x, hh.y, hh.z, hh.sx, hh.sy, 0.025, hh.yaw || 0, 0);
     }
 
     // Ceiling conduit, pipes and cross-beams (pure decoration, above head height).
@@ -985,6 +1072,35 @@
         var x0 = xE[xi * 2], x1 = xE[xi * 2 + 1], z0 = zE[zi * 2], z1 = zE[zi * 2 + 1];
         if (x1 - x0 < 0.25 || z1 - z0 < 0.25) continue;
         this.blocks.push({ x0: x0, x1: x1, z0: z0, z1: z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 });
+      }
+    }
+    // Interior partitions divide every sector into several rooms joined by doorways. The panels
+    // only span the open corridor bands, so they meet the existing block walls at each end.
+    var hasCentreX = this.xs.some(function (v) { return Math.abs(v) < 0.9; });
+    var hasCentreZ = this.zs.some(function (v) { return Math.abs(v) < 0.9; });
+    var pxList = hasCentreX ? [-2.5, 2.5] : [0];
+    var pzList = hasCentreZ ? [-2.2, 2.2] : [0];
+    this.roomPartitions = [];
+    var selfL = this, doorHalf = 0.9, wallT = 0.26;
+    function roomWall(x0, x1, z0, z1, axis, at) {
+      if (x1 - x0 < 0.15 || z1 - z0 < 0.15) return;
+      var rec = { x0: x0, x1: x1, z0: z0, z1: z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
+      selfL.blocks.push(rec);
+      selfL.roomPartitions.push({ axis: axis, at: at, x0: x0, x1: x1, z0: z0, z1: z1, doorHalf: doorHalf });
+    }
+    var pi, ci, lo, hi;
+    for (pi = 0; pi < pxList.length; pi++) {
+      for (ci = 0; ci < this.zs.length; ci++) {
+        lo = this.zs[ci] - HW; hi = this.zs[ci] + HW;
+        roomWall(pxList[pi] - wallT / 2, pxList[pi] + wallT / 2, lo, this.zs[ci] - doorHalf, 'z', pxList[pi]);
+        roomWall(pxList[pi] - wallT / 2, pxList[pi] + wallT / 2, this.zs[ci] + doorHalf, hi, 'z', pxList[pi]);
+      }
+    }
+    for (pi = 0; pi < pzList.length; pi++) {
+      for (ci = 0; ci < this.xs.length; ci++) {
+        lo = this.xs[ci] - HW; hi = this.xs[ci] + HW;
+        roomWall(lo, this.xs[ci] - doorHalf, pzList[pi] - wallT / 2, pzList[pi] + wallT / 2, 'x', pzList[pi]);
+        roomWall(this.xs[ci] + doorHalf, hi, pzList[pi] - wallT / 2, pzList[pi] + wallT / 2, 'x', pzList[pi]);
       }
     }
     this.exitX = this.xs[rng() < 0.5 ? 0 : this.xs.length - 1];
@@ -1162,52 +1278,143 @@
     return true;
   };
 
-  // One pair of linked wall vents and two hiding holes per sector, all on corridor ends.
+  // Two linked pairs of wall vents (four ducts) and two hiding holes per sector, all on clear outer wall.
   World.prototype._placeOpenings = function (rng) {
-    var ends = shuffle(this._wallEnds(), rng), i, k, passes = [1.6, 1.3, 1.05, 0.85];
+    var extra = [], u;
+    for (u = -10.4; u <= 10.4; u += 1.7) {
+      if (Math.abs(u - this.exitX) > 2.4) extra.push({ x: u, z: -HALF_Z, yaw: 0, side: 0 });
+      extra.push({ x: u, z: HALF_Z, yaw: Math.PI, side: 1 });
+    }
+    for (u = -7.4; u <= 7.4; u += 1.7) {
+      extra.push({ x: -HALF_X, z: u, yaw: Math.PI / 2, side: 2 });
+      extra.push({ x: HALF_X, z: u, yaw: -Math.PI / 2, side: 3 });
+    }
+    // Each corridor end gives two side-by-side slots so four vents and two holes fit even when a
+    // layout has only five wall ends (one corridor end can carry two openings without overlapping).
+    // Shuffle the wall ends exactly once (one rng draw per end, as before) and derive both slots
+    // from that order, so all placements after the openings keep their original random sequence.
+    var baseEnds = shuffle(this._wallEnds(), rng), slots = [], si, se, so;
+    for (si = 0; si < baseEnds.length; si++) {
+      se = baseEnds[si];
+      var tx = Math.cos(se.yaw), tz = -Math.sin(se.yaw);
+      for (so = -1; so <= 1; so += 2) {
+        var sx = se.x + tx * 0.85 * so, sz = se.z + tz * 0.85 * so;
+        if (se.side === 0 && Math.abs(sx - this.exitX) <= 2.4) continue;
+        slots.push({ x: sx, z: sz, yaw: se.yaw, side: se.side });
+      }
+    }
+    // Corridor-end slots are tried first, then any other clear outer-wall stretch.
+    var ends = slots.concat(shuffle(extra, rng)), i, k, passes = [1.6, 1.3, 1.05, 0.85];
     this.vents = []; this.holes = [];
-    function pickVent(list) {
+    function pickVent(list, id, partner) {
       for (k = 0; k < passes.length; k++) {
         for (i = 0; i < list.length; i++) {
           var e = list[i]; if (e.taken) continue;
           if (!this._openingClear(e, 1.45, passes[k])) continue;
           e.taken = true;
-          return { x: e.x, z: e.z, yaw: e.yaw, side: e.side, w: 1.45, h: 1.45, d: 1.0, id: 0 };
+          var res = { x: e.x, z: e.z, yaw: e.yaw, side: e.side, w: 1.45, h: 1.45, d: 1.0, id: id, pair: partner };
+          res._end = e;
+          return res;
         }
       }
       return null;
     }
-    var v1 = pickVent.call(this, ends);
-    if (v1) { v1.id = 0; this.vents.push(v1); }
-    if (v1) {
+    for (var pr = 0; pr < 2; pr++) {
+      var id1 = this.vents.length;
+      var v1 = pickVent.call(this, ends, id1, id1 + 1);
+      if (!v1) break;
       var s0 = v1.side, opp = s0 ^ 1;
       var ranked = ends.slice().sort(function (a, b) {
         var ra = a.taken ? 9 : (a.side === opp ? 0 : a.side !== s0 ? 1 : 2);
         var rb = b.taken ? 9 : (b.side === opp ? 0 : b.side !== s0 ? 1 : 2);
         return ra - rb;
       });
-      var v2 = pickVent.call(this, ranked);
-      if (v2) { v2.id = 1; this.vents.push(v2); }
+      var v2 = pickVent.call(this, ranked, id1 + 1, id1);
+      if (!v2) { v1._end.taken = false; break; }
+      delete v1._end; delete v2._end;
+      this.vents.push(v1, v2);
     }
     for (k = 0; k < passes.length && this.holes.length < 2; k++) {
       for (i = 0; i < ends.length && this.holes.length < 2; i++) {
         var h = ends[i]; if (h.taken) continue;
         if (!this._openingClear(h, 1.6, passes[k])) continue;
-        this.holes.push({ x: h.x, z: h.z, yaw: h.yaw, w: 1.6, h: 1.45, d: 1.15, id: this.holes.length });
+        this.holes.push({ x: h.x, z: h.z, yaw: h.yaw, side: h.side, w: 1.6, h: 1.45, d: 1.15, id: this.holes.length });
         h.taken = true;
       }
     }
-    // Last resort so every sector always has usable openings: take whatever untaken ends remain.
-    for (i = 0; i < ends.length && this.vents.length < 2; i++) {
-      var ve = ends[i]; if (ve.taken) continue;
-      this.vents.push({ x: ve.x, z: ve.z, yaw: ve.yaw, w: 1.45, h: 1.45, d: 1.0, id: this.vents.length }); ve.taken = true;
+    // Last resort so every sector always has four vents in two linked pairs: take the remaining ends.
+    for (i = 0; i < ends.length && this.vents.length < 4; i++) {
+      var a = ends[i]; if (a.taken) continue;
+      var b = null;
+      for (k = i + 1; k < ends.length; k++) {
+        var cand = ends[k]; if (cand.taken) continue;
+        if (cand.side === a.side && Math.abs((a.side < 2 ? a.x : a.z) - (cand.side < 2 ? cand.x : cand.z)) < 1.6) continue;
+        b = cand; break;
+      }
+      if (!b) continue;
+      var fa = this.vents.length, fb = fa + 1;
+      a.taken = true; b.taken = true;
+      this.vents.push({ x: a.x, z: a.z, yaw: a.yaw, side: a.side, w: 1.45, h: 1.45, d: 1.0, id: fa, pair: fb });
+      this.vents.push({ x: b.x, z: b.z, yaw: b.yaw, side: b.side, w: 1.45, h: 1.45, d: 1.0, id: fb, pair: fa });
     }
     for (i = 0; i < ends.length && this.holes.length < 2; i++) {
       var he = ends[i]; if (he.taken) continue;
-      this.holes.push({ x: he.x, z: he.z, yaw: he.yaw, w: 1.6, h: 1.45, d: 1.15, id: this.holes.length }); he.taken = true;
+      this.holes.push({ x: he.x, z: he.z, yaw: he.yaw, side: he.side, w: 1.6, h: 1.45, d: 1.15, id: this.holes.length }); he.taken = true;
     }
   };
 
+
+  // Purely decorative outer-wall dressing: high ruptures nobody can reach and blood splatters
+  // low enough to walk past. Drawn as thin cards a few centimetres off the wall face.
+  World.prototype._placeWallDecor = function (rng) {
+    var self = this;
+    var walls = [
+      { side: 1, axis: 'x', fixed: HALF_Z - 0.53, yaw: Math.PI, a0: -HALF_X + 1.0, a1: HALF_X - 1.0 },
+      { side: 0, axis: 'x', fixed: -HALF_Z + 0.53, yaw: 0, a0: -HALF_X + 1.0, a1: HALF_X - 1.0 },
+      { side: 2, axis: 'z', fixed: -HALF_X + 0.53, yaw: Math.PI / 2, a0: -HALF_Z + 1.0, a1: HALF_Z - 1.0 },
+      { side: 3, axis: 'z', fixed: HALF_X - 0.53, yaw: -Math.PI / 2, a0: -HALF_Z + 1.0, a1: HALF_Z - 1.0 }
+    ];
+    var opens = this.vents.concat(this.holes);
+    this.bloodDefs = []; this.highHoles = [];
+    function blocked(w, u, half) {
+      if (w.axis === 'x' && w.side === 0 && Math.abs(u - self.exitX) < 2.0 + half) return true;
+      for (var j = 0; j < opens.length; j++) {
+        var o = opens[j]; if (o.side !== w.side) continue;
+        if (Math.abs(u - (w.axis === 'x' ? o.x : o.z)) < o.w / 2 + half + 0.4) return true;
+      }
+      return false;
+    }
+    function clearOf(list, w, u, half) {
+      for (var j = 0; j < list.length; j++) {
+        var d = list[j];
+        if (d.side === w.side && Math.abs(d.u - u) < d.sx / 2 + half + 0.3) return false;
+      }
+      return true;
+    }
+    function pos(w, u) { return w.axis === 'x' ? { x: u, z: w.fixed } : { x: w.fixed, z: u }; }
+    var b, h, w, u, p, sx, sy, y;
+    // High ragged holes in the wall: at least 3.25 m to the lower lip, far beyond the 1.62 m eye line.
+    for (b = 0; b < 120 && this.highHoles.length < 5; b++) {
+      w = walls[b % 4]; u = w.a0 + rng() * (w.a1 - w.a0);
+      sx = 0.78 + rng() * 0.55; sy = 0.62 + rng() * 0.32; y = 3.84 + rng() * 0.14;
+      if (blocked(w, u, sx / 2) || !clearOf(this.highHoles, w, u, sx / 2)) continue;
+      p = pos(w, u);
+      this.highHoles.push({ x: p.x, y: y, z: p.z, yaw: w.yaw, sx: sx, sy: sy, side: w.side, u: u });
+    }
+    // Blood: ten big splatters/smears per sector, then a weeping run beneath every other high hole.
+    for (b = 0; b < 140 && this.bloodDefs.length < 10; b++) {
+      w = walls[b % 4]; u = w.a0 + rng() * (w.a1 - w.a0);
+      sx = 1.25 + rng() * 1.05; sy = 1.55 + rng() * 0.75; y = 2.02 + rng() * 0.4;
+      if (blocked(w, u, sx / 2) || !clearOf(this.bloodDefs, w, u, sx / 2)) continue;
+      p = pos(w, u);
+      this.bloodDefs.push({ x: p.x, y: y, z: p.z, yaw: w.yaw, sx: sx, sy: sy, side: w.side, u: u });
+    }
+    for (b = 0; b < this.highHoles.length; b += 2) {
+      h = this.highHoles[b]; y = h.y - h.sy / 2 - 0.48; sx = h.sx * 0.46; sy = 0.62 + rng() * 0.35;
+      if (y - sy / 2 < 0.35) continue;
+      this.bloodDefs.push({ x: h.x, y: y, z: h.z, yaw: h.yaw, sx: sx, sy: sy, side: h.side, u: h.u });
+    }
+  };
 
   World.prototype._nearOpening = function (x, z, d) {
     var hs = this.vents.concat(this.holes), i;
@@ -1222,7 +1429,7 @@
   World.prototype._placeAll = function (rng) {
     var self = this, i, s, o, k;
     var spots = shuffle(this._wallSpots(0.35), rng);
-    this.terminals = []; this.lockers = []; this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.pickups = []; this.cells = []; this.hang = null; this.vents = []; this.holes = [];
+    this.terminals = []; this.lockers = []; this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.bloodDefs = []; this.highHoles = []; this.pickups = []; this.cells = []; this.hang = null; this.vents = []; this.holes = [];
     this.breakers = []; this.haul = null;
     // Blocks are already solid while placing props, so the monster spawn can avoid them.
     this.colliders = this.blocks.map(function (b) { return { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, tag: 'block', h: WALL_H }; });
@@ -1232,6 +1439,7 @@
     // Wall vents and hiding holes go in first, on clear wall ends; everything placed afterwards
     // (terminals, lockers, props, collapsed beams, the hanging slab) keeps their approach strips free.
     this._placeOpenings(rng);
+    this._placeWallDecor(rng);
 
     // 12 puzzle terminals per sector, strung along the walls.
     var passes = [1.5, 1.05, 0.65, 0.01];
@@ -1441,8 +1649,8 @@
       if (s.taken) continue;
       if (this._nearOpening(s.x, s.z, 1.75)) continue;
       if (dist2(s.x, s.z, sx, sz) < 2.3 * 2.3 || nearExit(s)) continue;
-      if (!this._far(s.x, s.z, this.terminals, 1.35) || !this._far(s.x, s.z, this.lockers, 1.35)) continue;
-      if (!this._far(s.x, s.z, this.breakers, 2.8)) continue;
+      if (!this._far(s.x, s.z, this.terminals, 1.15) || !this._far(s.x, s.z, this.lockers, 1.15)) continue;
+      if (!this._far(s.x, s.z, this.breakers, 2.2)) continue;
       if (!this._far(s.x, s.z, [this.monsterSpawn], 1.6)) continue;
       var bfx = s.x + Math.sin(s.yaw) * 0.95, bfz = s.z + Math.cos(s.yaw) * 0.95, bbad = false;
       if (this.collides(s.x, s.z, 0.34, false, true) || this.collides(bfx, bfz, 0.34, false, true)) continue;
@@ -1453,6 +1661,7 @@
       for (k = 0; k < this.cells.length; k++) {
         var cc0 = this.cells[k];
         if (dist2(s.x, s.z, cc0.x, cc0.z) < 1.15 * 1.15 || dist2(s.x, s.z, cc0.sx, cc0.sz) < 1.15 * 1.15) { bbad = true; break; }
+        if (dist2(bfx, bfz, cc0.x, cc0.z) < 1.55 * 1.55 || dist2(bfx, bfz, cc0.sx, cc0.sz) < 1.55 * 1.55) { bbad = true; break; }
       }
       if (bbad) continue;
       if (!this._reachable(colRects, startPt.concat([{ x: bfx, z: bfz }]), 0.34)) continue;
@@ -1560,7 +1769,8 @@
       for (i = 0; i < cands.length && this.lowDefs.length < want; i++) {
         var c = cands[i];
         var hx = c.yaw ? 0.45 : HW + 0.3, hz = c.yaw ? HW + 0.3 : 0.45;
-        if (Math.abs(c.x) > 11.0 || Math.abs(c.z) > 8.0) continue;   // keep the beam off the end walls
+        // Keep the beam and a full 1.1 m approach clear of the outer walls on its crossing axis.
+        if (c.yaw ? Math.abs(c.x) > HALF_X - 2.1 : Math.abs(c.z) > HALF_Z - 2.1) continue;
         // Only reject a beam that overlaps an opening's approach strip, not the whole corridor.
         var ops = this.vents.concat(this.holes), inStrip = false;
         for (j = 0; j < ops.length && !inStrip; j++) {
@@ -1812,7 +2022,7 @@
 
   World.prototype.update = function (dt) { this.time += dt; };
 
-  World.POOL = { BOX: BOX, FUR: FUR, TEETH: TEETH, HAIR: HAIR, LOGO: LOGO, POOL_COUNT: POOL_COUNT };
+  World.POOL = { BOX: BOX, FUR: FUR, TEETH: TEETH, HAIR: HAIR, LOGO: LOGO, BLOOD: BLOOD, RUPTURE: RUPTURE, POOL_COUNT: POOL_COUNT };
   World.CELL_TINT = CELL_TINT; World.CELL_NAME = CELL_NAME;
   root.World = World;
   if (typeof module !== 'undefined' && module.exports) module.exports = World;
