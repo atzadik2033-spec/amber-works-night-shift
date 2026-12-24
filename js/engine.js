@@ -85,14 +85,14 @@
   ].join('\n');
   var WORLD_FS = [
     'precision mediump float;',
-    'uniform sampler2D uTex; uniform vec3 uTint; uniform vec3 uCam; uniform vec3 uFog; uniform float uFogDensity; uniform float uEmissive; uniform float uTime; uniform vec2 uRes; uniform float uGamma; uniform float uThreat; uniform float uHair;',
+    'uniform sampler2D uTex; uniform vec3 uTint; uniform vec3 uCam; uniform vec3 uFog; uniform float uFogDensity; uniform float uEmissive; uniform float uTime; uniform vec2 uRes; uniform float uGamma; uniform float uThreat; uniform float uHair; uniform float uCut;',
     'uniform vec4 uLightPos[' + MAX_LIGHTS + ']; uniform vec4 uLightCol[' + MAX_LIGHTS + '];',
     'varying vec3 vWorld; varying vec3 vNorm; varying vec2 vUv;',
     'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
     'void main(){',
     '  vec4 tex = texture2D(uTex, vUv);',
     '  // Hair shells are cut from transparent cards: alpha test turns each box into ragged clumps of strands.',
-    '  if (uHair > 0.5 && tex.a < 0.42) discard;',
+    '  if ((uHair > 0.5 || uCut > 0.5) && tex.a < 0.42) discard;',
     '  vec3 albedo = tex.rgb * uTint;',
     '  // fine surface grain so flat procedural panels read as a real material up close',
     '  float grain = hash(floor(vWorld.xz * 24.0) + floor(vWorld.y * 24.0));',
@@ -156,6 +156,7 @@
     this.lights = []; this.quadVerts = null; this.cam = [0, 1.6, 0];
     this.fog = [0.035, 0.03, 0.028]; this.clear = [0.015, 0.013, 0.012];
     this.hairPool = -1;   // pool index rendered as alpha-cut hair cards (set by World)
+    this.cutPools = {};   // additional pool indices rendered alpha-cut (blood and wall-rupture decals)
     this.resolution = 1;
     this._buildQuad(); this._ensureMeshBuffers(); this._ensureDynMesh();
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -291,6 +292,7 @@
       var p = pools[i];
       gl.bindTexture(gl.TEXTURE_2D, p.tex);
       gl.uniform1f(loc.uHair, i === this.hairPool ? 1 : 0);
+      gl.uniform1f(loc.uCut, this.cutPools && this.cutPools[i] ? 1 : 0);
       gl.uniform3f(loc.uTint, p.tint ? p.tint[0] * tint[0] : tint[0], p.tint ? p.tint[1] * tint[1] : tint[1], p.tint ? p.tint[2] * tint[2] : tint[2]);
       gl.uniform1f(loc.uEmissive, p.emissive != null ? p.emissive : emissive);
       gl.uniformMatrix4fv(loc.uModel, false, this.identity);
@@ -324,6 +326,7 @@
       if (!pool) continue;
       gl.bindTexture(gl.TEXTURE_2D, pool.tex);
       gl.uniform1f(loc.uHair, (d.pool == null ? 0 : d.pool) === this.hairPool ? 1 : 0);
+      gl.uniform1f(loc.uCut, this.cutPools && this.cutPools[d.pool == null ? 0 : d.pool] ? 1 : 0);
       if (d.model) gl.uniformMatrix4fv(loc.uModel, false, d.model);
       else { modelFrom(model, d.x, d.y, d.z, d.yaw || 0, d.pitch || 0, d.sx == null ? 1 : d.sx, d.sy == null ? 1 : d.sy, d.sz == null ? 1 : d.sz, d.roll || 0); gl.uniformMatrix4fv(loc.uModel, false, model); }
       var t = d.tint || [1, 1, 1];
