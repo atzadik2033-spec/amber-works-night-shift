@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" role="img" aria-labelledby="logo-title logo-desc">
+  <title id="logo-title">BLOODSHIFT: Facility 09 — Nobody Clocks Out</title>
+  <desc id="logo-desc">A rusted clock-gear with clock hands frozen at 02:13, dripping blood, beside the BLOODSHIFT wordmark in bone white and blood red.</desc>
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#aeb6bf"/>
+      <stop offset=".34" stop-color="#4d555f"/>
+      <stop offset=".66" stop-color="#222830"/>
+      <stop offset="1" stop-color="#66707b"/>
+    </linearGradient>
+    <linearGradient id="bone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset=".58" stop-color="#ddd3c2"/>
+      <stop offset="1" stop-color="#8e8374"/>
+    </linearGradient>
+    <linearGradient id="blood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a3d"/>
+      <stop offset=".3" stop-color="#e32a22"/>
+      <stop offset=".72" stop-color="#9f0e10"/>
+      <stop offset="1" stop-color="#4c0507"/>
+    </linearGradient>
+    <linearGradient id="bloodDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c11a1a"/>
+      <stop offset="1" stop-color="#3d0406"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffe09a"/>
+      <stop offset=".5" stop-color="#ffb21c"/>
+      <stop offset="1" stop-color="#d96a0b"/>
+    </linearGradient>
+    <linearGradient id="amberLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb21c"/>
+      <stop offset=".62" stop-color="#e32a22"/>
+      <stop offset="1" stop-color="#e32a22" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="dial" cx=".42" cy=".36" r=".72">
+      <stop offset="0" stop-color="#222a32"/>
+      <stop offset=".55" stop-color="#0b0e12"/>
+      <stop offset="1" stop-color="#020304"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Emblem: a dead clock-gear frozen at 02:13 -->
+  <circle cx="150" cy="150" r="118" fill="#b41617" opacity=".22" filter="url(#glow)"/>
+  <g transform="translate(150 150)">
+    <g fill="url(#steel)" stroke="#04060a" stroke-width="5">
+      <rect x="-17" y="-142" width="34" height="38" rx="6"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(30)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(60)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(90)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(120)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(150)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(180)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(210)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(240)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(270)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(300)"/>
+      <rect x="-17" y="-142" width="34" height="38" rx="6" transform="rotate(330)"/>
+    </g>
+    <circle r="114" fill="url(#steel)" stroke="#04060a" stroke-width="7"/>
+    <circle r="100" fill="#080a0d" stroke="#8e1414" stroke-width="6"/>
+    <circle r="88" fill="url(#dial)" stroke="#3b444e" stroke-width="3"/>
+    <circle r="96" fill="none" stroke="#d6dde3" stroke-opacity=".18" stroke-width="2"/>
+    <g stroke="#d7ccb8" stroke-width="4" stroke-linecap="round">
+      <line x1="0" y1="-80" x2="0" y2="-68"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(30)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(60)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(90)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(120)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(150)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(180)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(210)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(240)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(270)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(300)"/>
+      <line x1="0" y1="-80" x2="0" y2="-68" transform="rotate(330)"/>
+    </g>
+    <!-- hour hand at 2:13 and minute hand at 13 minutes -->
+    <g filter="url(#softGlow)">
+      <line x1="0" y1="10" x2="0" y2="-45" stroke="url(#amber)" stroke-width="12" stroke-linecap="round" transform="rotate(66.5)"/>
+      <line x1="0" y1="12" x2="0" y2="-69" stroke="#f3ede1" stroke-width="7" stroke-linecap="round" transform="rotate(78)"/>
+    </g>
+    <circle r="11" fill="url(#amber)" stroke="#2b1602" stroke-width="3"/>
+    <circle r="4" fill="#1a0a04"/>
+    <text x="0" y="67" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="27" letter-spacing="2" fill="#ffb21c">09</text>
+    <!-- blood weeping from the gear -->
+    <path d="M-70 98 C-64 126 -59 148 -66 170 C-70 182 -85 179 -84 165 C-82 143 -74 122 -70 98 Z" fill="url(#blood)"/>
+    <path d="M-5 108 C-2 128 3 144 -3 160 C-7 171 -20 168 -20 156 C-19 141 -9 127 -5 108 Z" fill="url(#bloodDark)"/>
+    <path d="M58 104 C64 122 68 136 62 150 C58 159 47 156 47 146 C48 133 54 120 58 104 Z" fill="url(#blood)"/>
+    <circle cx="-68" cy="190" r="7" fill="#d82322"/>
+    <circle cx="-4" cy="176" r="5" fill="#b71919"/>
+    <circle cx="59" cy="163" r="4.5" fill="#e12a26"/>
+    <path d="M-96 -32 A102 102 0 0 1 -22 -97" fill="none" stroke="#f4f7fa" stroke-opacity=".38" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g font-family="Impact, 'Arial Black', 'Helvetica Neue', sans-serif" font-weight="900" font-size="138">
+    <text x="298" y="174" textLength="328" lengthAdjust="spacingAndGlyphs" fill="#300304" opacity=".9">BLOOD</text>
+    <text x="638" y="174" textLength="336" lengthAdjust="spacingAndGlyphs" fill="#300304" opacity=".9">SHIFT</text>
+    <text x="292" y="169" textLength="328" lengthAdjust="spacingAndGlyphs" fill="url(#bone)">BLOOD</text>
+    <text x="632" y="169" textLength="336" lengthAdjust="spacingAndGlyphs" fill="url(#blood)">SHIFT</text>
+  </g>
+  <!-- glitch bars and bleeding letters -->
+  <rect x="628" y="73" width="240" height="5" fill="#ff4a37" opacity=".5"/>
+  <rect x="778" y="103" width="196" height="4" fill="#ffb21c" opacity=".38"/>
+  <rect x="302" y="122" width="70" height="4" fill="#ff4a37" opacity=".34"/>
+  <path d="M602 164 C606 184 611 200 604 213 C600 222 590 218 590 207 C591 194 596 180 602 164 Z" fill="url(#blood)"/>
+  <path d="M884 164 C889 182 893 195 887 207 C883 215 874 212 874 202 C875 190 879 177 884 164 Z" fill="url(#bloodDark)"/>
+  <circle cx="602" cy="225" r="4.2" fill="#d82322"/>
+  <circle cx="886" cy="218" r="3.6" fill="#b71919"/>
+
+  <rect x="292" y="187" width="676" height="3" fill="url(#amberLine)"/>
+  <text x="292" y="232" font-family="'Arial Black', Impact, sans-serif" font-weight="900" font-size="43" letter-spacing="7" fill="url(#amber)">FACILITY 09</text>
+  <text x="968" y="230" text-anchor="end" font-family="'Courier New', monospace" font-weight="700" font-size="18" letter-spacing="4" fill="#d8cfc0" opacity=".74">NOBODY CLOCKS OUT</text>
+  <path d="M305 247 C309 266 313 282 307 296 C303 306 293 302 293 291 C294 276 300 260 305 247 Z" fill="url(#bloodDark)"/>
+  <circle cx="305" cy="309" r="3.8" fill="#a51617"/>
+</svg>
