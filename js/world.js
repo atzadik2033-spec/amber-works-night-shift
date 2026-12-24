@@ -1,4 +1,4 @@
-/* Amber Works: Night Shift — procedural factory world, sector layouts and navigation. */
+/* Graveshift: Facility 09 — procedural factory world, sector layouts and navigation. */
 (function (root) {
   'use strict';
 
