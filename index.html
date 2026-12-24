@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#070809">
-  <title>GRAVESHIFT: Facility 09</title>
-  <meta name="description" content="GRAVESHIFT: Facility 09 — a first-person night-shift horror game. The doors sealed at 02:13. The workers never left. Something is still dragging itself through the dark, and it already knows your name.">
-  <meta property="og:title" content="GRAVESHIFT: Facility 09">
+  <title>BLOODSHIFT: Facility 09</title>
+  <meta name="description" content="BLOODSHIFT: Facility 09 — a first-person night-shift horror game. The doors sealed at 02:13. The workers never left. Something is still dragging itself through the dark, and it already knows your name.">
+  <meta property="og:title" content="BLOODSHIFT: Facility 09">
   <meta property="og:description" content="The doors sealed at 02:13. The workers never left. Something is still dragging itself through the dark, and it already knows your name.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://atzadik2033-spec.github.io/amber-works-night-shift/">
   <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -30,7 +31,7 @@
   <div id="hud" class="hidden" aria-live="polite">
     <div class="hud-top">
       <div class="hud-location">
-        <span class="eyebrow">GRAVESHIFT · FACILITY 09</span>
+        <span class="eyebrow">BLOODSHIFT · FACILITY 09</span>
         <strong id="hud-sector">01 · Loading Bay</strong>
         <span id="hud-objective">Reach the security terminal</span>
       </div>
@@ -65,8 +66,8 @@
     <div class="menu-shade" aria-hidden="true"></div>
     <div class="menu-inner">
       <div class="menu-copy">
-        <span class="eyebrow amber">GRAVESHIFT · FACILITY 09 · 02:13 AM</span>
-        <h1>GRAVE<span data-text="SHIFT">SHIFT</span></h1>
+        <span class="eyebrow amber">BLOODSHIFT · FACILITY 09 · 02:13 AM</span>
+        <h1 class="game-title"><img class="game-logo" src="assets/logo.svg" alt="BLOODSHIFT: Facility 09 — Nobody Clocks Out" draggable="false"></h1>
         <p class="tagline">The doors sealed at 02:13. The workers never left.<br>Something is still dragging itself through the dark — and it already knows your name. Break <strong>108 security interlocks</strong> across nine sectors and get out before it clocks you in for good.</p>
         <div class="menu-actions" id="menu-main">
           <button id="btn-continue" class="btn primary hidden">Continue Shift</button>
@@ -107,7 +108,7 @@
         <div><h3>Use</h3><p><kbd>E</kbd> to use the security terminal or climb into a locker. <kbd>F</kbd> toggles your torch. <kbd>Esc</kbd> pauses.</p></div>
         <div><h3>Interlocks</h3><p>Each sector has 12 interlocks to bypass in order. Interlocks 03 and 11 are physical: pull all four wall breakers. Interlock 07 is physical too: grab the relay crate and shove it into the glowing floor socket. The moment you start one of these, an alarm pins your exact position to the stalker — keep moving while you pull or shove, because it is coming straight for you. Getting caught drops the crate and resets the alarm.</p></div>
         <div><h3>Stalkers</h3><p>Every sector holds a different stalker, and they get worse the deeper you go. Break line of sight, sprint only to get away, and hide in lockers. They can hear a puzzle terminal wake up. While a terminal is open it cannot touch you — it closes in, stops just out of reach and waits, staring, for you to finish; the moment the panel closes it lunges, so have your sprint ready. After a gate opens, they <em>will</em> come.</p></div>
-        <div><h3>Vents &amp; wall holes</h3><p>Every sector has a pair of wall vents on corridor ends: stand at one and press <kbd>E</kbd> to squeeze through and drop out of the other (you cannot do it while hauling a power cell, and the grille clatters a little). There are also two wall holes framed in hazard stripes. Crouch with <kbd>C</kbd> and walk into one to hide: inside, the CROUCH meter freezes and you can stay crouched as long as you like, and the stalker cannot see or reach you. Crawl back out and the meter carries on draining from where it stopped. You cannot stand up inside a hole — back out first.</p></div>
+        <div><h3>Vents &amp; wall holes</h3><p>Every sector has a pair of wall vents on corridor ends: walk straight into one (or press <kbd>E</kbd> at it) to squeeze through the wall and drop out of the far vent across the sector (you cannot do it while hauling a power cell, and the grille clatters a little). There are also two wall holes framed in hazard stripes. Crouch with <kbd>C</kbd> and walk into one to hide: inside, the CROUCH meter freezes and you can stay crouched as long as you like, and the stalker cannot see or reach you. Crawl back out and the meter carries on draining from where it stopped. You cannot stand up inside a hole — back out first.</p></div>
         <div><h3>Other workers</h3><p>You are not alone on the night shift. While you walk the plant you will hear screams from elsewhere in the building — someone being caught, cut short, and eaten. Listen, and learn what is waiting for you in the dark.</p></div>
         <div><h3>Hanging walls</h3><p>One big concrete slab hangs on chains over a corridor in every sector — hazard-striped, with two amber lamps. With empty hands, put the crosshair on it and <b>click</b>: your hand punches it loose and it drops flat in about half a second, crushing the stalker if it is underneath. You get one try per attempt: once it has fallen it stays down, and if the stalker catches you it is back up.</p></div>
         <div><h3>Tools</h3><p>Wrenches, bottles, bricks and bolts lie on the floor around each sector — they glint in the dark. Point at one and <b>click</b>: your steel arm shoots out along your view — as far as it needs to, even across the room — grabbing the first tool on its line, then snapping back to your side (you can carry three). Nothing on the line? The arm stretches until it hits a wall or the floor and closes on empty air. With a tool in your hand, <b>click</b> again to throw it where you are looking (put the crosshair squarely on another loose tool and click to stretch it into your hand instead — up to three). A direct hit puts the stalker down and dazed for a few seconds (longer on easier difficulties, shorter on harder ones): run while it is on its knees. A miss just drops the tool on the floor for you to stretch out and grab again. Loose power cells on the floor are grabbed the same way when your hands are empty.</p></div>
