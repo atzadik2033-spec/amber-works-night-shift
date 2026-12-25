@@ -7,13 +7,13 @@
   // mult = stalker speed, sight = sight-range factor, grace = seconds it cannot see at spawn,
   // recover = seconds it is blind after a hit, stun = stagger factor for a thrown tool.
   var DIFFS = {
-    intern:     { mult: 0.60, lives: 1, sight: 0.80, grace: 32, recover: 16, stun: 1.40, notice: 4.0, name: 'Intern' },
-    story:      { mult: 0.82, lives: 1, sight: 0.90, grace: 28, recover: 13, stun: 1.20, notice: 3.2, name: 'Story' },
-    standard:   { mult: 1.0,  lives: 1, sight: 1.0,  grace: 24, recover: 11, stun: 1.0,  notice: 2.2, name: 'Standard' },
-    hard:       { mult: 1.1,  lives: 1, sight: 1.1,  grace: 14, recover: 8,  stun: 0.85, notice: 1.2, name: 'Hard' },
-    nightmare:  { mult: 1.2,  lives: 1, sight: 1.2,  grace: 10, recover: 6,  stun: 0.75, notice: 0.75, name: 'Nightmare' },
-    extreme:    { mult: 1.35, lives: 1, sight: 1.35, grace: 6,  recover: 4,  stun: 0.60, notice: 0.35, name: 'Extreme' },
-    impossible: { mult: 1.55, lives: 1, sight: 1.5,  grace: 0,  recover: 3,  stun: 0.50, notice: 0, name: 'Impossible' }
+    intern:     { mult: 0.60, lives: 8, sight: 0.80, grace: 60, recover: 16, stun: 1.40, notice: 4.0, name: 'Intern' },
+    story:      { mult: 0.82, lives: 6, sight: 0.90, grace: 55, recover: 13, stun: 1.20, notice: 3.2, name: 'Story' },
+    standard:   { mult: 1.0,  lives: 4, sight: 1.0,  grace: 45, recover: 11, stun: 1.0,  notice: 2.2, name: 'Standard' },
+    hard:       { mult: 1.1,  lives: 3, sight: 1.1,  grace: 35, recover: 8,  stun: 0.85, notice: 1.2, name: 'Hard' },
+    nightmare:  { mult: 1.2,  lives: 2, sight: 1.2,  grace: 25, recover: 6,  stun: 0.75, notice: 0.75, name: 'Nightmare' },
+    extreme:    { mult: 1.35, lives: 2, sight: 1.35, grace: 15, recover: 4,  stun: 0.60, notice: 0.35, name: 'Extreme' },
+    impossible: { mult: 1.55, lives: 2, sight: 1.5,  grace: 8,  recover: 3,  stun: 0.50, notice: 0, name: 'Impossible' }
   };
   var EYE = 1.62, EYE_CROUCH = 0.95, PLAYER_R = 0.34, WALK = 3.45, SPRINT = 5.85, CROUCH_SPEED = 1.75;
   var CROUCH_MAX = 6.0, CROUCH_RECOVER = 4.0;   // seconds you can stay crouched, then seconds to stand before you may crouch again
@@ -230,7 +230,8 @@
     if (s) {
       G.seed = s.seed; G.zone = s.zone; G.done = s.done.slice();
       G.diffName = s.diff; G.maxLives = DIFFS[s.diff].lives;
-      G.lives = Math.max(1, Math.min(G.maxLives, s.lives || 1));
+      G.lives = Math.max(1, Math.min(G.maxLives, s.lives || G.maxLives));
+      if (G.lives === 1 && G.maxLives > 1) G.lives = G.maxLives;   // old one-heart saves get the new hearts
       G.time = s.time || 0; G.deaths = s.deaths || 0; G.hints = s.hints || 0; G.wrong = s.wrong || 0; G.solved = s.solved || 0;
     } else {
       G.seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
@@ -489,6 +490,7 @@
   // ---- Stalker -----------------------------------------------------------------
   // One completely different creature per sector: not bigger versions of the same beast, but nine
   // separate body plans, materials and horrors (see buildMonsterDyn). eyeY/eyeZ/chestY/chestZ place its glow.
+  var MON_TALL = 1.28;   // vertical-only stretch so every stalker towers over the player
   var MON_LOOKS = [
     { name: 'The Dockhand',   kind: 'brute',  fur: [0.60, 0.38, 0.13], suit: [0.46, 0.26, 0.08], eye: [1.0, 0.72, 0.18], scale: 1.00, eyes: 2, fangs: 1.0, tufts: 1.0,  extra: 'cap',     eyeY: 1.94, eyeZ: 0.36, chestY: 1.16, chestZ: 0.34 },
     { name: 'The Moulder',    kind: 'bloat',  fur: [0.22, 0.17, 0.15], suit: [0.33, 0.12, 0.05], eye: [1.0, 0.45, 0.05], scale: 0.98, eyes: 2, fangs: 0.9, tufts: 0.8,  extra: 'melt',    eyeY: 1.13, eyeZ: 0.64, chestY: 0.64, chestZ: 0.46 },
@@ -530,7 +532,7 @@
     var look = MON_LOOKS[G.zone % MON_LOOKS.length];
     G.mon = {
       x: sp.x, z: sp.z, yaw: Math.atan2(sp.x, sp.z), state: 'patrol', blind: G.D.grace, calm: G.D.grace, path: [], repath: 0, goalX: sp.x, goalZ: sp.z,
-      lookX: sp.x, lookZ: sp.z, lost: 0, scan: 0, searchN: 0, speed: 0, anim: 0, idle: 1.0, noiseT: 0, stun: 0, notice: 0, noticed: false, noticeAnnounced: false,
+      lookX: sp.x, lookZ: sp.z, lost: 0, scan: 0, searchN: 0, speed: 0, anim: 0, idle: Math.min(2.5, G.D.grace), noiseT: 0, stun: 0, notice: 0, noticed: false, noticeAnnounced: false,
       visible: false, wasChase: false, look: look, name: look.name, scale: look.scale, saidWait: false, pzGrace: 0
     };
   }
@@ -597,9 +599,14 @@
     var vis = monsterVision(), dist = vis.dist;
     m.visible = vis.vis;
     m.repath -= dt; m.noiseT -= dt; m.anim += dt; if (m.blind > 0) m.blind -= dt;
+    // Opening calm: the stalker stays at its spawn, ignores every noise and cannot hurt you,
+    // so nobody is chased or killed in the first seconds of a shift.
     if (m.calm > 0) {
       m.calm = Math.max(0, m.calm - dt);
+      m.state = 'patrol'; m.path = []; m.speed = 0; m.scan = 0; m.lost = 0;
+      m.noticed = false; m.notice = 0; m.noticeAnnounced = false; m.visible = false;
       if (m.calm === 0) say('The opening calm is over — it is looking for you now.', 2800);
+      return;
     }
 
     // Stunned by a thrown tool: frozen, blind and deaf until it shakes it off.
@@ -2011,8 +2018,8 @@
     function part(ox, oy, oz, sx, sy, sz, tint, pitch, emissive, pool, roll) {
       var ufx = headFrame ? hfx : fx, ufz = headFrame ? hfz : fz, urx = headFrame ? hrx : rx, urz = headFrame ? hrz : rz;
       dyn.push({ pool: pool == null ? 0 : pool, roll: roll || 0,
-        x: m.x + (urx * ox + ufx * oz) * S, y: (oy + bob) * S + hunch, z: m.z + (urz * ox + ufz * oz) * S,
-        yaw: headFrame ? hyaw : yaw, pitch: (pitch || 0) + (dazed ? 0.14 : 0), sx: sx * S, sy: sy * S, sz: sz * S, tint: tint, emissive: emissive || 0 });
+        x: m.x + (urx * ox + ufx * oz) * S, y: (oy + bob) * S * MON_TALL + hunch, z: m.z + (urz * ox + ufz * oz) * S,
+        yaw: headFrame ? hyaw : yaw, pitch: (pitch || 0) + (dazed ? 0.14 : 0), sx: sx * S, sy: sy * S * MON_TALL, sz: sz * S, tint: tint, emissive: emissive || 0 });
     }
     // A box strung between two local points: the building block for splayed legs, pipes and bones.
     function beam(ax, ay, az, bx, by, bz, th, tint, pool, em, dep) {
@@ -2747,12 +2754,12 @@
     if (m && !m.dead) {
       var lk = m.look, eye = lk.eye, msc = lk.scale || 1, dazed = m.stun > 0;
       var headDrop = dazed ? -0.4 * msc : (m.state === 'wait' ? -0.08 * msc : 0);
-      var hyw = m.yaw + (m.headYaw || 0), hyY = (lk.eyeY != null ? lk.eyeY : 1.92) * msc + headDrop;
+      var hyw = m.yaw + (m.headYaw || 0), hyY = (lk.eyeY != null ? lk.eyeY : 1.92) * msc * MON_TALL + headDrop;
       var eyeOff = (lk.eyeZ != null ? lk.eyeZ : 0.42) * msc;
       extra.push({ x: m.x + Math.sin(hyw) * eyeOff, y: hyY, z: m.z + Math.cos(hyw) * eyeOff, r: eye[0], g: eye[1], b: eye[2],
         intensity: dazed ? 0.15 : (m.state === 'wait' ? 1.85 : (m.state === 'chase' ? 1.45 : 0.65)), radius: 5.2 + msc });
       // While it stalks you, a second light glows from inside its body (furnace, glowing cracks or torn-open chest).
-      var chY = (lk.chestY != null ? lk.chestY : 1.2) * msc, chZ = (lk.chestZ != null ? lk.chestZ : 0.3) * msc;
+      var chY = (lk.chestY != null ? lk.chestY : 1.2) * msc * MON_TALL, chZ = (lk.chestZ != null ? lk.chestZ : 0.3) * msc;
       if (!dazed && m.state !== 'patrol') extra.push({ x: m.x + Math.sin(m.yaw) * chZ, y: chY, z: m.z + Math.cos(m.yaw) * chZ, r: 0.75, g: 0.05, b: 0.03, intensity: 0.55, radius: 3.0 });
       buildMonsterDyn(m, dyn);
     }
