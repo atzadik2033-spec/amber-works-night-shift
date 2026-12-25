@@ -68,6 +68,7 @@
     puz: null, puzzleTimer: null, noiseT: 0, sayT: 0, toastT: 0, hintT: 0, hitT: 0,
     ventT: 0, ambient: { screamT: 5, screams: 0 },
     multi: null, haul: null,
+    knifeSolved: false, knifeTaken: false, knifeZone: -1,
     interact: null
   };
   var engine = null, world = null, sound = null;
@@ -86,7 +87,8 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 1, seed: G.seed, zone: G.zone, done: G.done, lives: G.lives, maxLives: G.maxLives,
-        diff: G.diffName, time: G.time, deaths: G.deaths, hints: G.hints, wrong: G.wrong, solved: G.solved
+        diff: G.diffName, time: G.time, deaths: G.deaths, hints: G.hints, wrong: G.wrong, solved: G.solved,
+        knifeSolved: !!G.knifeSolved, knifeTaken: !!G.knifeTaken
       }));
     } catch (e) {}
   }
@@ -166,7 +168,8 @@
     els.hudObjective.textContent = (n >= PER_ZONE
       ? 'Gate released — reach the green EXIT sign on the north wall.'
       : 'Bypass the interlocks in order. ' + n + ' of ' + PER_ZONE + ' done in this sector.') +
-      (world.cells.length ? ' Power cradles live ' + cd + ' of ' + world.cells.length + '.' : '');
+      (world.cells.length ? ' Power cradles live ' + cd + ' of ' + world.cells.length + '.' : '') +
+      (world.knife ? (world.knife.taken ? ' The knife is out of its case.' : world.knife.open ? ' The knife case is unlocked — take the knife.' : ' A locked knife case hides an extra puzzle.') : '');
     els.hudTotal.textContent = G.solved + ' / ' + TOTAL;
     clear(els.pips);
     for (var i = 0; i < PER_ZONE; i++) { var p = makeEl('i'); els.pips.appendChild(p); }
@@ -196,7 +199,9 @@
   // ---- Sector flow -----------------------------------------------------------
   function loadSector(zone) {
     G.zone = zone;
+    if (G.knifeZone !== zone) { G.knifeSolved = false; G.knifeTaken = false; G.knifeZone = zone; }
     world.buildSector(zone);
+    if (world.knife) { world.knife.open = !!G.knifeSolved; world.knife.taken = !!G.knifeTaken; }
     buildGrid();
     for (var i = 0; i < world.terminals.length; i++) world.terminals[i].done = !!G.done[world.terminals[i].index];
     // Restore physical multi-task fittings from saved progress, then set up whichever task is next.
@@ -216,6 +221,8 @@
     p.stamina = 100; p.battery = 100; p.grace = 1.5; p.torch = true;
     p.crouch = false; p.crouchMeter = 100; p.cramped = false; p.eyeH = EYE;
     p.carried = []; G.proj = null; G.carryCell = null; G.hands.anim = null;
+    // The case stays empty once looted, so a reload puts the already-taken knife back in your hand.
+    if (G.knifeTaken) p.carried.push('knife');
     G.ventT = 0; G.ambient.screamT = 4 + Math.random() * 6;
     spawnMonster();
     updateHUD();
@@ -229,6 +236,7 @@
     var s = fromSave ? readSave() : null;
     if (s) {
       G.seed = s.seed; G.zone = s.zone; G.done = s.done.slice();
+      G.knifeZone = s.zone; G.knifeSolved = !!s.knifeSolved; G.knifeTaken = !!s.knifeTaken;
       G.diffName = s.diff; G.maxLives = DIFFS[s.diff].lives;
       G.lives = Math.max(1, Math.min(G.maxLives, s.lives || G.maxLives));
       if (G.lives === 1 && G.maxLives > 1) G.lives = G.maxLives;   // old one-heart saves get the new hearts
@@ -238,6 +246,7 @@
       G.done = []; for (var i = 0; i < TOTAL; i++) G.done.push(false);
       G.lives = G.maxLives = DIFFS[G.diffName].lives;
       G.zone = 0; G.time = 0; G.deaths = 0; G.hints = 0; G.wrong = 0; G.solved = 0;
+      G.knifeSolved = false; G.knifeTaken = false; G.knifeZone = 0;
     }
     G.D = DIFFS[G.diffName];
     show(els.menu, false); show(els.win, false); show(els.caught, false); show(els.pause, false); show(els.how, false); show(els.puzzle, false);
@@ -507,7 +516,8 @@
     wrench: { name: 'heavy wrench', c: [0.64, 0.68, 0.74] },
     bottle: { name: 'glass bottle', c: [0.30, 0.52, 0.34] },
     brick:  { name: 'brick',        c: [0.62, 0.30, 0.22] },
-    bolt:   { name: 'steel bolt',   c: [0.72, 0.62, 0.40] }
+    bolt:   { name: 'steel bolt',   c: [0.72, 0.62, 0.40] },
+    knife:  { name: 'bloodied knife', c: [0.86, 0.88, 0.92], lethal: true }
   };
   var CARRY_MAX = 3, THROW_V = 15, THROW_T = 1.15, STUN_TIME = 3.8;
   var GRAB_REACH = 3.0;   // only used to tell "aiming at another tool" from "throwing" while already carrying
@@ -810,6 +820,19 @@
     sound.clank(0, 0.28);
     say('Your hand slams the slab — the chains snap!', 1400);
   }
+  function killMonster(m, cause) {
+    if (!m || m.dead) return;
+    m.dead = true; m.state = 'dead'; m.visible = false; m.speed = 0; m.path = []; m.stun = 0; m.lost = 0;
+    G.threat = 0;
+    sound.groan(0);
+    if (cause === 'knife') {
+      sound.crunch(0.18);
+      say('The knife buries itself in ' + m.name + ' — it shudders, folds to the floor and does not get up.', 4400);
+    } else {
+      sound.crunch(0.05);
+      say('The slab crashes down flat — ' + m.name + ' is crushed under it. Nothing moves.', 4200);
+    }
+  }
   function updateHang(dt) {
     var h = world && world.hang; if (!h || h.state !== 'falling') return;
     h.t += dt;
@@ -821,10 +844,7 @@
     sound.hit();
     if (cd < 15) p.shakeT = Math.max(p.shakeT, 0.55 * clamp(1 - cd / 15, 0.2, 1));
     if (m && !m.dead && underHang(h, m.x, m.z, 0.35)) {
-      m.dead = true; m.state = 'dead'; m.visible = false; m.speed = 0; m.path = []; m.stun = 0; m.lost = 0;
-      G.threat = 0;
-      flash(); sound.crunch(0.05); sound.groan(0);
-      say('The slab crashes down flat — ' + m.name + ' is crushed under it. Nothing moves.', 4200);
+      flash(); killMonster(m, 'crush');
     } else {
       alertNoise(h.x, h.z, 18);
       say('The wall slams into the floor — nothing under it. That was your one shot.', 2600);
@@ -1009,7 +1029,8 @@
     a.picked = true; a.kind = pk.kind;
     pk.taken = true; p.carried.push(pk.kind);
     sound.select();
-    say('Grabbed the ' + TOOLS[pk.kind].name + ' (' + p.carried.length + '/' + CARRY_MAX + ') — click to throw it where you are looking.', 2200);
+    if (pk.kind === 'knife') say('You grip the bloodied knife (' + p.carried.length + '/' + CARRY_MAX + ') — aim at the stalker and click to throw it. A hit kills it.', 3000);
+    else say('Grabbed the ' + TOOLS[pk.kind].name + ' (' + p.carried.length + '/' + CARRY_MAX + ') — click to throw it where you are looking.', 2200);
     updateBars();
   }
   // Left mouse button while playing.
@@ -1042,7 +1063,7 @@
     if (G.state !== 'playing' || G.hide.on) return;
     if (G.carryCell) { say('Both hands are full of the ' + cellName(G.carryCell.kind) + ' — slot it in its cradle first.', 2000); return; }
     if (p.crouch) { say('Stand up before you throw.', 1500); return; }
-    if (!p.carried.length) { say('Nothing to throw — look for a wrench, bottle, brick or bolt on the floor.', 2200); return; }
+    if (!p.carried.length) { say('Nothing to throw — look for a wrench, bottle, brick, bolt or the knife.', 2200); return; }
     if (G.proj) { say('Wait for the last one to land.', 1200); return; }
     var kind = p.carried.pop(), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     G.proj = { kind: kind, x: p.x + sy * 0.45, y: p.eyeH - 0.12, z: p.z + cy * 0.45,
@@ -1057,9 +1078,14 @@
     if (pr.delay > 0) { pr.delay -= dt; return; }
     pr.t += dt; pr.spin += dt * 14;
     pr.x += pr.vx * dt; pr.z += pr.vz * dt; pr.vy -= 18 * dt; pr.y += pr.vy * dt;
-    var m = G.mon;
+    var m = G.mon, lethal = pr.kind === 'knife';
     // Direct hit on the stalker's body (its hit radius grows with its size).
-    if (m && m.stun <= 0 && Math.hypot(pr.x - m.x, pr.z - m.z) < 0.62 * (m.scale || 1) + 0.1 && pr.y < 2.6 * (m.scale || 1) + 0.2) {
+    if (m && !m.dead && (lethal || m.stun <= 0) && Math.hypot(pr.x - m.x, pr.z - m.z) < 0.62 * (m.scale || 1) + 0.1 && pr.y < 2.6 * (m.scale || 1) + 0.2) {
+      if (lethal) {
+        G.proj = null; sound.hit(); flash();
+        killMonster(m, 'knife');
+        return;
+      }
       var stunT = STUN_TIME * (G.D.stun || 1);
       m.stun = stunT; m.state = 'patrol'; m.path = []; m.lost = 0; m.scan = 0; m.visible = false; m.speed = 0;
       G.proj = null; sound.hit(); flash();
@@ -1228,6 +1254,10 @@
       d = Math.hypot(vt.x - p.x, vt.z - p.z) - 0.5;
       if (d < 1.6 && d < bestD) { bestD = d; best = { kind: 'vent', vent: vt }; }
     }
+    if (world.knife && !world.knife.taken) {
+      d = Math.hypot(world.knife.x - p.x, world.knife.z - p.z) - 0.25;
+      if (d < 1.65 && d < bestD) { bestD = d; best = { kind: 'knife', knife: world.knife }; }
+    }
     // Heavy power cells: pick one up off the floor, or dock the one you are hauling into its wall cradle.
     for (i = 0; i < world.cells.length; i++) {
       var c = world.cells[i]; if (c.done) continue;
@@ -1270,6 +1300,7 @@
       }
       else if (best.kind === 'locker') txt = 'Hide in locker';
       else if (best.kind === 'vent') txt = G.carryCell ? 'Vent — too tight to squeeze through with the ' + cellName(G.carryCell.kind) : (G.haul && G.haul.attached && !G.haul.seated) ? 'Vent — too tight to squeeze through while dragging the relay crate' : 'Walk into the vent to crawl through — comes out in the far duct';
+      else if (best.kind === 'knife') txt = best.knife.open ? 'Take the bloodied knife — throw it at the stalker to kill it' : 'Locked knife case — solve its extra puzzle (E)';
       else if (best.kind === 'cell') txt = 'Pick up the ' + cellName(best.cell.kind) + ' — haul it to its wall cradle';
       else if (best.kind === 'dock') txt = 'Slot the ' + cellName(best.cell.kind) + ' into its cradle';
       else if (best.kind === 'breaker') txt = 'Pull the breaker (' + pulledCount() + '/' + world.breakers.length + ') — the alarm will bring it straight to you';
@@ -1334,6 +1365,18 @@
     say('The ' + cellName(c.kind) + ' locks into the cradle — that corner of the sector lights up again.', 3000);
     updateHUD(); updateBars();
   }
+  function takeKnife(k) {
+    var p = G.player;
+    if (!k || k.taken || !k.open) return;
+    if (G.carryCell) { sound.error(); say('Both hands are full of the ' + cellName(G.carryCell.kind) + ' — slot it in a cradle before taking the knife.', 2200); return; }
+    if (p.carried.length >= CARRY_MAX) { sound.error(); say('Your hands are full — throw something first, then take the knife.', 2000); return; }
+    k.taken = true; G.knifeTaken = true;
+    p.carried.push('knife');
+    G.hands.anim = { type: 'pick', t: 0, dur: HAND_ANIM.pick, kind: null };
+    sound.select();
+    say('You take the bloodied knife (' + p.carried.length + '/' + CARRY_MAX + ') — aim at the stalker and click to throw it. A hit kills it.', 3400);
+    updateHUD(); updateBars(); writeSave(); updateInteract();
+  }
   function interact() {
     if (G.state !== 'playing') return;
     if (G.hide.on) { leaveLocker(false); return; }
@@ -1360,23 +1403,31 @@
     else if (it.kind === 'hauldrag') releaseHaul();
     else if (it.kind === 'locker') enterLocker(it.locker);
     else if (it.kind === 'vent') useVent(it.vent);
+    else if (it.kind === 'knife') {
+      if (it.knife.open) takeKnife(it.knife);
+      else openKnifeCase();
+    }
     else if (it.kind === 'cell') pickCell(it.cell);
     else if (it.kind === 'dock') dockCell(it.cell);
     else if (it.kind === 'dockwrong') { sound.error(); say('That cradle is wired for the ' + cellName(it.need) + ' — the ' + cellName(G.carryCell ? G.carryCell.kind : '') + ' will not seat.', 2200); }
   }
 
   // ---- Puzzle terminal UI -------------------------------------------------------
-  function openPuzzle(term) {
-    if (G.state !== 'playing' || G.hide.on || G.player.crouch) return;
-    var nextT = nextTermInZone(G.zone);
-    if (!term || term.done || !nextT || nextT.index !== term.index) return;
-    var p = PZ.generate(G.seed, term.index);
-    if (p.multi) return;   // physical interlocks never open the terminal screen
+  function knifePuzzle() {
+    var base = G.zone * PER_ZONE;
+    for (var i = 0; i < PER_ZONE; i++) {
+      var idx = base + ((G.zone * 5 + i) % PER_ZONE);
+      var p = PZ.generate((G.seed ^ 0x4b4e4946) >>> 0, idx);
+      if (!p.multi) { p.knife = true; return p; }
+    }
+    return null;
+  }
+  function beginPuzzle(term, p, isKnife) {
     G.state = 'puzzle';                       // set before unlocking so the pointer-lock handler does not pause
     if (document.pointerLockElement) document.exitPointerLock();
     show(els.clickToPlay, false); show(els.puzzle, true);
     var pz = {
-      term: term, p: p, value: null, input: '', inputEl: null, simon: [], simonBtns: null, simonNote: null, playIdx: -1,
+      term: term, p: p, knife: !!isKnife, value: null, input: '', inputEl: null, simon: [], simonBtns: null, simonNote: null, playIdx: -1,
       toggles: Array.isArray(p.start) ? p.start.slice() : null, dials: Array.isArray(p.start) ? p.start.slice() : null,
       tuner: typeof p.start === 'number' ? p.start : 0,
       order: [], orderBtns: null, orderNote: null, answered: false, hintUsed: false, timers: [], extraDraw: null,
@@ -1385,9 +1436,27 @@
     };
     G.puz = pz;
     renderPuzzle(pz);
+  }
+  function openPuzzle(term) {
+    if (G.state !== 'playing' || G.hide.on || G.player.crouch) return;
+    var nextT = nextTermInZone(G.zone);
+    if (!term || term.done || !nextT || nextT.index !== term.index) return;
+    var p = PZ.generate(G.seed, term.index);
+    if (p.multi) return;   // physical interlocks never open the terminal screen
+    beginPuzzle(term, p, false);
     sound.click();
     alertNoise(G.player.x, G.player.z, 24);
     say('Terminal awake — it heard that.', 1800);
+  }
+  function openKnifeCase() {
+    if (G.state !== 'playing' || G.hide.on || G.player.crouch) return;
+    var k = world.knife;
+    if (!k || k.open || k.taken || G.knifeSolved) return;
+    var p = knifePuzzle(); if (!p) return;
+    beginPuzzle(null, p, true);
+    sound.click();
+    alertNoise(G.player.x, G.player.z, 16);
+    say('The locked knife case buzzes — its extra puzzle wakes.', 2000);
   }
   function pzLater(pz, fn, ms) { var id = setTimeout(function () { if (G.puz === pz) fn(); }, ms); pz.timers.push(id); return id; }
   function exitPuzzle(backToPlay) {
@@ -1416,18 +1485,22 @@
   function renderPuzzle(pz) {
     var p = pz.p, z = G.zone, i;
     els.pzTitle.textContent = p.title;
-    els.pzKicker.textContent = 'INTERLOCK ' + p.id + ' · SECURITY TERMINAL';
+    els.pzKicker.textContent = pz.knife ? 'EXTRA LOCK · KNIFE CABINET' : 'INTERLOCK ' + p.id + ' · SECURITY TERMINAL';
     els.pzZone.textContent = 'SECTOR ' + String(z + 1).padStart(2, '0') + ' · ' + SECTORS[z].name.toUpperCase();
-    els.pzCount.textContent = 'LOCK ' + p.lock + ' / ' + PER_ZONE;
+    els.pzCount.textContent = pz.knife ? 'EXTRA PUZZLE' : 'LOCK ' + p.lock + ' / ' + PER_ZONE;
     els.pzPrompt.textContent = p.prompt;
     els.pzFeedback.textContent = ''; els.pzFeedback.className = '';
     els.pzHintText.textContent = '';
     clear(els.pzPips);
-    for (i = 0; i < PER_ZONE; i++) {
-      var term = world.terminals[i], pip = makeEl('i');
-      if (term && term.done) pip.classList.add('on');
-      if (term && term.index === p.index) pip.style.outline = '1px solid var(--amber-hot)';
-      els.pzPips.appendChild(pip);
+    if (pz.knife) {
+      var kp = makeEl('i'); kp.classList.add('on'); els.pzPips.appendChild(kp);
+    } else {
+      for (i = 0; i < PER_ZONE; i++) {
+        var term = world.terminals[i], pip = makeEl('i');
+        if (term && term.done) pip.classList.add('on');
+        if (term && term.index === p.index) pip.style.outline = '1px solid var(--amber-hot)';
+        els.pzPips.appendChild(pip);
+      }
     }
     els.pzSubmit.classList.remove('hidden');
     els.pzSubmit.textContent = 'Confirm';
@@ -1816,6 +1889,21 @@
   }
   function onSolved(pz) {
     var p = pz.p, term = pz.term;
+    if (pz.knife) {
+      pz.answered = true;
+      sound.solve(); flashFeedback('ACCEPTED — KNIFE CASE UNLOCKED', false);
+      if (world.knife) world.knife.open = true;
+      G.knifeSolved = true;
+      updateHUD(); writeSave();
+      els.pzSubmit.classList.add('hidden');
+      pzLater(pz, function () {
+        exitPuzzle(false);
+        G.state = 'playing'; G.wantLock = true; show(els.clickToPlay, false);
+        requestLock(); updateLockOverlay(); updateInteract();
+        say('The knife case clicks open — press E to take the knife.', 3000);
+      }, 520);
+      return;
+    }
     pz.answered = true;
     sound.solve(); flashFeedback('ACCEPTED — INTERLOCK BYPASSED', false);
     var sel = els.pzStage.querySelector('.opt.sel'); if (sel) sel.classList.add('good');
@@ -1847,6 +1935,14 @@
     if (kind === 'wrench') { box(0, 0.02, 0, 0.36, 0.035, 0.05); box(0.19, 0.02, 0, 0.1, 0.04, 0.14, hi); box(-0.2, 0.02, 0, 0.06, 0.04, 0.1, hi); }
     else if (kind === 'bottle') { box(0, 0.045, 0, 0.25, 0.085, 0.085); box(0.16, 0.045, 0, 0.1, 0.04, 0.04, hi); }
     else if (kind === 'brick') { box(0, 0.05, 0, 0.23, 0.095, 0.11); }
+    else if (kind === 'knife') {
+      box(0.08, 0.045, 0, 0.42, 0.022, 0.085, hi);        // long steel blade
+      box(0.23, 0.045, 0, 0.08, 0.026, 0.055, [0.96, 0.98, 1.0]); // bright tip section
+      box(0.07, 0.05, 0, 0.12, 0.012, 0.09, [0.48, 0.025, 0.02]); // blood along the blade
+      box(-0.15, 0.045, 0, 0.03, 0.035, 0.17, [0.32, 0.32, 0.34]); // crossguard
+      box(-0.23, 0.045, 0, 0.16, 0.065, 0.065, [0.24, 0.08, 0.05]); // dark wrapped handle
+      box(-0.24, 0.045, 0, 0.08, 0.07, 0.07, [0.42, 0.035, 0.025]); // bloodied grip
+    }
     else { box(0, 0.035, 0, 0.12, 0.07, 0.07, hi); box(-0.12, 0.035, 0, 0.14, 0.04, 0.04); }
   }
 
