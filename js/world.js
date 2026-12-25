@@ -854,7 +854,7 @@
     this.zone = -1; this.exitOpen = false; this.time = 0; this.mb = null;
     this.blocks = []; this.colliders = []; this.terminals = []; this.lockers = [];
     this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.bloodDefs = []; this.highHoles = []; this.pickups = []; this.cells = []; this.xs = []; this.zs = [];
-    this.vents = []; this.holes = [];
+    this.vents = []; this.holes = []; this.knife = null;
     this.start = { x: 0, z: 3 }; this.exitX = -3.8; this.look = LOOKS[0];
   }
 
@@ -1080,6 +1080,7 @@
     var hasCentreZ = this.zs.some(function (v) { return Math.abs(v) < 0.9; });
     var pxList = hasCentreX ? [-2.5, 2.5] : [0];
     var pzList = hasCentreZ ? [-2.2, 2.2] : [0];
+    this.roomLinesX = pxList.slice(); this.roomLinesZ = pzList.slice();
     this.roomPartitions = [];
     var selfL = this, doorHalf = 0.9, wallT = 0.26;
     function roomWall(x0, x1, z0, z1, axis, at) {
@@ -1430,7 +1431,7 @@
     var self = this, i, s, o, k;
     var spots = shuffle(this._wallSpots(0.35), rng);
     this.terminals = []; this.lockers = []; this.obstacleDefs = []; this.lowDefs = []; this.signDefs = []; this.logoDefs = []; this.bloodDefs = []; this.highHoles = []; this.pickups = []; this.cells = []; this.hang = null; this.vents = []; this.holes = [];
-    this.breakers = []; this.haul = null;
+    this.breakers = []; this.haul = null; this.knife = null;
     // Blocks are already solid while placing props, so the monster spawn can avoid them.
     this.colliders = this.blocks.map(function (b) { return { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, tag: 'block', h: WALL_H }; });
     var sx = this.start.x, sz = this.start.z;
@@ -1469,9 +1470,38 @@
       s.taken = true;
     }
 
+    // One locked knife case per sector, mounted on a wall in a room other than the start room.
+    // It needs its own extra puzzle before the knife can be taken.
+    var roomLX = this.roomLinesX || [], roomLZ = this.roomLinesZ || [];
+    function roomOf(x, z) {
+      var rx = 0, rz = 0;
+      while (rx < roomLX.length && x > roomLX[rx]) rx++;
+      while (rz < roomLZ.length && z > roomLZ[rz]) rz++;
+      return rx + ',' + rz;
+    }
+    var startRoom = roomOf(sx, sz), knifeSpot = null;
+    for (var kp = 0; kp < 2 && !knifeSpot; kp++) {
+      for (i = 0; i < spots.length; i++) {
+        s = spots[i];
+        if (s.taken) continue;
+        if (kp === 0 && roomOf(s.x, s.z) === startRoom) continue;
+        if (this._nearOpening(s.x, s.z, 1.7)) continue;
+        if (dist2(s.x, s.z, sx, sz) < 2.8 * 2.8 || nearExit(s)) continue;
+        if (!this._far(s.x, s.z, this.terminals, 1.45) || !this._far(s.x, s.z, this.lockers, 2.2)) continue;
+        var kfx = s.x + Math.sin(s.yaw) * 0.85, kfz = s.z + Math.cos(s.yaw) * 0.85;
+        if (this.collides(s.x, s.z, 0.34, false, true) || this.collides(kfx, kfz, 0.34, false, true)) continue;
+        knifeSpot = s; break;
+      }
+    }
+    if (knifeSpot) {
+      this.knife = { x: knifeSpot.x, z: knifeSpot.z, yaw: knifeSpot.yaw, room: roomOf(knifeSpot.x, knifeSpot.z), open: false, taken: false };
+      knifeSpot.taken = true;
+    }
+
     // Floor obstacles in the middle of corridors: cover and atmosphere. A prop is only kept if
     // every terminal, locker and the exit stay reachable — props must never wall off a corridor.
     var keyPts = [{ x: sx, z: sz }, { x: this.exitX, z: -7.9 }].concat(this.terminals, this.lockers);
+    if (this.knife) keyPts.push({ x: this.knife.x + Math.sin(this.knife.yaw) * 0.85, z: this.knife.z + Math.cos(this.knife.yaw) * 0.85 });
     var baseCols = this.blocks.map(function (b) { return { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 }; });
     this.lockers.forEach(function (lk) {
       var lc = Math.abs(Math.cos(lk.yaw)), ls = Math.abs(Math.sin(lk.yaw));
@@ -1483,6 +1513,7 @@
     // Standing spot in front of each terminal/locker: props must not cover it, or the panel becomes hard to reach.
     var fronts = [];
     this.terminals.concat(this.lockers).forEach(function (t) { fronts.push({ x: t.x + Math.sin(t.yaw) * 0.85, z: t.z + Math.cos(t.yaw) * 0.85 }); });
+    if (this.knife) fronts.push({ x: this.knife.x + Math.sin(this.knife.yaw) * 0.85, z: this.knife.z + Math.cos(this.knife.yaw) * 0.85 });
     for (var tries = 0; tries < 500 && this.obstacleDefs.length < want; tries++) {
       var vert = rng() < 0.5, x, z, yaw;
       if (vert) {
@@ -1500,6 +1531,7 @@
       if (dist2(x, z, sx, sz) < 2.0 * 2.0) continue;
       if (dist2(x, z, this.exitX, -7.9) < 2.8 * 2.8) continue;
       if (!this._far(x, z, this.terminals, 1.65) || !this._far(x, z, this.lockers, 1.65)) continue;
+      if (this.knife && !this._far(x, z, [this.knife], 1.4)) continue;
       var frontBlocked = false;
       for (k = 0; k < fronts.length; k++) {
         if (Math.abs(fronts[k].x - x) < o.hx + 0.62 && Math.abs(fronts[k].z - z) < o.hz + 0.62) { frontBlocked = true; break; }
@@ -1529,6 +1561,7 @@
       if (this._nearOpening(px, pz, 1.4)) continue;
       if (this.collides(px, pz, 0.5, false)) continue;
       if (!this._far(px, pz, this.terminals, 1.5) || !this._far(px, pz, this.lockers, 1.3)) continue;
+      if (this.knife && !this._far(px, pz, [this.knife], 1.2)) continue;
       var pkBad = false;
       for (k = 0; k < this.obstacleDefs.length; k++) { o = this.obstacleDefs[k]; if (Math.abs(px - o.x) < o.hx + 0.75 && Math.abs(pz - o.z) < o.hz + 0.75) { pkBad = true; break; } }
       if (pkBad) continue;
@@ -1564,6 +1597,7 @@
         if (dist2(s.x, s.z, cell.x, cell.z) < 6.2 * 6.2) continue;
         if (dist2(s.x, s.z, sx, sz) < 2.0 * 2.0 || nearExit(s)) continue;
         if (!this._far(s.x, s.z, this.terminals, 1.55) || !this._far(s.x, s.z, this.lockers, 1.6)) continue;
+        if (this.knife && !this._far(s.x, s.z, [this.knife], 1.5)) continue;
         if (this.cells.length && (dist2(s.x, s.z, this.cells[0].sx, this.cells[0].sz) < 4.2 * 4.2 || dist2(s.x, s.z, this.cells[0].x, this.cells[0].z) < 2.4 * 2.4)) continue;
         // The spot you stand on to slot the cell (0.65 m out from the wall) must stay clear of props, beams and tools.
         var sxf = s.x + Math.sin(s.yaw) * 0.65, szf = s.z + Math.cos(s.yaw) * 0.65, sbad = false;
@@ -1650,6 +1684,7 @@
       if (this._nearOpening(s.x, s.z, 1.75)) continue;
       if (dist2(s.x, s.z, sx, sz) < 2.3 * 2.3 || nearExit(s)) continue;
       if (!this._far(s.x, s.z, this.terminals, 1.15) || !this._far(s.x, s.z, this.lockers, 1.15)) continue;
+      if (this.knife && !this._far(s.x, s.z, [this.knife], 1.3)) continue;
       if (!this._far(s.x, s.z, this.breakers, 2.2)) continue;
       if (!this._far(s.x, s.z, [this.monsterSpawn], 1.6)) continue;
       var bfx = s.x + Math.sin(s.yaw) * 0.95, bfz = s.z + Math.cos(s.yaw) * 0.95, bbad = false;
@@ -1677,12 +1712,13 @@
       if (hself.collides(x, z, 0.44, false, false)) return false;
       if (!hself._far(x, z, hself.terminals, 0.9) || !hself._far(x, z, hself.lockers, 0.9)) return false;
       if (!hself._far(x, z, hself.pickups, 0.65) || !hself._far(x, z, hself.breakers, 0.95)) return false;
+      if (hself.knife && !hself._far(x, z, [hself.knife], 1.0)) return false;
       if (!hself._far(x, z, haulSpots, 0.8)) return false;
       for (var hk = 0; hk < hself.obstacleDefs.length; hk++) { var ho = hself.obstacleDefs[hk]; if (Math.abs(x - ho.x) < ho.hx + 0.55 && Math.abs(z - ho.z) < ho.hz + 0.55) return false; }
       for (hk = 0; hk < hself.lowDefs.length; hk++) { var hl = hself.lowDefs[hk]; if (Math.abs(x - hl.x) < hl.hx + 0.55 && Math.abs(z - hl.z) < hl.hz + 0.55) return false; }
       return true;
     }
-    for (var ht = 0; ht < 6000 && !this.haul; ht++) {
+    for (var ht = 0; ht < 24000 && !this.haul; ht++) {
       var hx0 = -10.0 + rng() * 20.0, hz0 = -6.8 + rng() * 14.4;
       if (!haulClear(hx0, hz0)) continue;
       var ha = rng() * Math.PI * 2, hd = 2.4 + rng() * 1.5, hseg = 12, hx1 = hx0 + Math.sin(ha) * hd, hz1 = hz0 + Math.cos(ha) * hd, hlineOk = true;
@@ -1761,6 +1797,7 @@
     }
     cands = shuffle(cands, rng);
     var want = 3 + (this.zone % 3), sx = this.start.x, sz = this.start.z, pts = this.terminals.concat(this.lockers);
+    if (this.knife) pts.push(this.knife);
     // Second pass packs beams closer to props and each other when the first is too strict;
     // terminals, lockers and their approach spots keep their full clearance.
     for (var lp = 0; lp < 2 && this.lowDefs.length < want; lp++) {
